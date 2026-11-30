@@ -11,6 +11,7 @@ services:
             POSTGRES_PASSWORD: "${DB_PASSWORD:-secret}"
         volumes:
             - pgsql-data:/var/lib/postgresql
+            - ./docker/pgsql/create-test-database.sql:/docker-entrypoint-initdb.d/10-create-test-database.sql
         healthcheck:
             test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
             interval: 5s

@@ -80,6 +80,8 @@ The full lists are in `composer.json` and `package.json`.
 
    The database settings in `.env` (`DB_DATABASE`, `DB_USERNAME`, `DB_PASSWORD`, `DB_PORT`) are also used by Docker Compose to create the database. If port `5432` is already used on your machine, set another port in both `DB_PORT` and `FORWARD_DB_PORT` (for example `5433`).
 
+   Set `ADMIN_PASSWORD` (and optionally `ADMIN_EMAIL`) in `.env`. The seeder uses them to create the administrator account.
+
 3. Start the PostgreSQL database:
 
    ```bash
@@ -88,6 +90,12 @@ The full lists are in `composer.json` and `package.json`.
 
    Check that the container is `healthy` with `docker compose ps`.
 
+   On the first start, Docker also creates the test database `airbnb_clone_test` (script `docker/pgsql/create-test-database.sql`). If your `pgsql-data` volume existed before this script was added, create it once by hand:
+
+   ```bash
+   docker compose exec pgsql sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "CREATE DATABASE airbnb_clone_test"'
+   ```
+
 4. Install the dependencies, generate the app key, run the migrations and build the assets:
 
    ```bash
@@ -95,6 +103,12 @@ The full lists are in `composer.json` and `package.json`.
    ```
 
    This runs `composer install`, `php artisan key:generate`, `php artisan migrate`, `npm install` and `npm run build`.
+
+   To fill the database with sample users, apartments and bookings, run:
+
+   ```bash
+   php artisan db:seed
+   ```
 
 5. Start the application:
 
@@ -113,3 +127,4 @@ To stop the database, run `docker compose down`. The data stays in the Docker vo
 | Run the tests | `php artisan test` |
 | Format the code (Pint, PSR-12) | `vendor/bin/pint` |
 | Reset the database | `php artisan migrate:fresh` |
+| Reset the database with sample data | `php artisan migrate:fresh --seed` |

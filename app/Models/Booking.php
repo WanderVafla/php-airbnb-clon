@@ -1,0 +1,56 @@
+<?php
+
+namespace App\Models;
+
+use App\BookingStatus;
+use Database\Factories\BookingFactory;
+use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+
+/**
+ * total_price is computed by a database trigger (price_per_night * nights),
+ * so it is not fillable; call refresh() after saving to read it.
+ */
+#[Fillable(['user_id', 'apartment_id', 'status', 'start_date', 'end_date'])]
+class Booking extends Model
+{
+    /** @use HasFactory<BookingFactory> */
+    use HasFactory;
+
+    /**
+     * Get the user who made the booking.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
+
+    /**
+     * Get the booked apartment.
+     *
+     * @return BelongsTo<Apartment, $this>
+     */
+    public function apartment(): BelongsTo
+    {
+        return $this->belongsTo(Apartment::class);
+    }
+
+    /**
+     * Get the attributes that should be cast.
+     *
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'start_date' => 'date',
+            'end_date' => 'date',
+            'status' => BookingStatus::class,
+            'total_price' => 'decimal:2',
+        ];
+    }
+}
