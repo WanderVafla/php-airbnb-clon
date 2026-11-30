@@ -13,6 +13,9 @@ return new class () extends Migration {
      */
     public function up(): void
     {
+        $this->createEnumType('user_role', UserRole::cases());
+        $this->createEnumType('booking_status', BookingStatus::cases());
+
         Schema::create('addresses', function (Blueprint $table) {
             $table->increments('id')->generatedAs()->always();
             $table->string('street');
@@ -27,7 +30,7 @@ return new class () extends Migration {
         Schema::table('users', function (Blueprint $table) {
             $table->string('first_name', 100);
             $table->string('last_name', 100);
-            $table->enum('role', array_column(UserRole::cases(), 'value'))->default(UserRole::User->value);
+            $table->rawColumn('role', 'user_role')->default(UserRole::User->value);
             $table->timestampTz('created_at')->useCurrent()->change();
             $table->timestampTz('updated_at')->useCurrent()->change();
         });
@@ -65,7 +68,7 @@ return new class () extends Migration {
             $table->foreign('user_id')->references('id')->on('users');
             $table->integer('apartment_id');
             $table->foreign('apartment_id')->references('id')->on('apartments');
-            $table->enum('status', array_column(BookingStatus::cases(), 'value'))->default(BookingStatus::Pending->value);
+            $table->rawColumn('status', 'booking_status')->default(BookingStatus::Pending->value);
             $table->date('start_date');
             $table->date('end_date');
             $table->decimal('total_price', 10, 2);
@@ -105,6 +108,24 @@ return new class () extends Migration {
         });
 
         Schema::dropIfExists('addresses');
+
+        DB::statement('DROP TYPE IF EXISTS booking_status');
+        DB::statement('DROP TYPE IF EXISTS user_role');
+    }
+
+    /**
+     * Create a native PostgreSQL ENUM type from the values of a PHP backed enum.
+     * A leftover type is dropped first, because migrate:fresh drops tables but not types;
+     * without CASCADE this fails instead of destroying a type that a column still uses.
+     *
+     * @param  list<BackedEnum>  $cases
+     */
+    private function createEnumType(string $typeName, array $cases): void
+    {
+        $values = implode(', ', array_map(fn (BackedEnum $case): string => "'{$case->value}'", $cases));
+
+        DB::statement("DROP TYPE IF EXISTS {$typeName}");
+        DB::statement("CREATE TYPE {$typeName} AS ENUM ({$values})");
     }
 
     /**
