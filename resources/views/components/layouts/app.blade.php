@@ -10,14 +10,24 @@
 
         @fonts
 
-        @vite(['resources/css/app.css', 'resources/js/app.js'])
+        @vite('resources/css/app.css')
     </head>
     <body class="flex min-h-screen flex-col bg-stone-100 font-sans text-stone-900 antialiased">
         <header class="border-b border-stone-300 bg-white">
-            <div class="flex items-center justify-between px-10 py-4">
+            <div class="flex flex-wrap items-center justify-between gap-y-3 px-4 py-4 sm:px-10">
                 <a href="{{ route('home') }}" class="text-xl font-bold">{{ config('app.name') }}</a>
 
-                <nav class="flex items-center gap-5 text-[15px]">
+                {{-- CSS-only mobile menu: the checkbox state shows the nav through peer-checked. --}}
+                <input id="nav-toggle" type="checkbox" class="peer sr-only" aria-controls="main-nav">
+                <label
+                    for="nav-toggle"
+                    class="cursor-pointer rounded-md border border-stone-400 px-3 py-1.5 text-[15px] select-none peer-focus-visible:outline-2 peer-focus-visible:outline-blue-600 md:hidden"
+                >Menu</label>
+
+                <nav
+                    id="main-nav"
+                    class="hidden w-full flex-col items-start gap-4 border-t border-stone-200 pt-4 text-[15px] peer-checked:flex md:flex md:w-auto md:flex-row md:items-center md:gap-5 md:border-0 md:pt-0"
+                >
                     <a href="{{ url('/apartments') }}" class="hover:underline">Apartments</a>
                     @auth
                         <a href="{{ url('/bookings') }}" class="hover:underline">My bookings</a>
@@ -51,7 +61,7 @@
             {{ $slot }}
         </main>
 
-        <footer class="border-t border-stone-300 bg-white px-10 py-6 text-sm text-stone-600">
+        <footer class="border-t border-stone-300 bg-white px-4 py-6 text-sm text-stone-600 sm:px-10">
             &copy; {{ date('Y') }} {{ config('app.name') }}
         </footer>
     </body>
