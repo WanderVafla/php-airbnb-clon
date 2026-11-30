@@ -93,7 +93,7 @@ The full lists are in `composer.json` and `package.json`.
    On the first start, Docker also creates the test database `airbnb_clone_test` (script `docker/pgsql/create-test-database.sql`). If your `pgsql-data` volume existed before this script was added, create it once by hand:
 
    ```bash
-   docker compose exec pgsql psql -U airbnb -d airbnb_clone -c 'CREATE DATABASE airbnb_clone_test'
+   docker compose exec pgsql sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "CREATE DATABASE airbnb_clone_test"'
    ```
 
 4. Install the dependencies, generate the app key, run the migrations and build the assets:
