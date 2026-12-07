@@ -1,6 +1,7 @@
 {{--
     Apartments list (issue #6). The filters are query parameters validated by IndexApartmentRequest.
-    Each card shows the first photo and opens the apartment page. The "Available" badge is still a placeholder.
+    Each card shows the first photo and opens the apartment page.
+    The badge says "Booked" when a booking covers today, otherwise "Available".
 --}}
 @use('App\ApartmentScope')
 @use('App\ApartmentSort')
@@ -123,7 +124,11 @@
                             <span class="mt-auto pt-2 text-sm text-stone-600">{{ $apartment->rooms }} {{ Str::plural('room', $apartment->rooms) }}</span>
                             <div class="flex items-center justify-between gap-2">
                                 <span class="text-[15px]"><strong>{{ $apartment->price_per_night }}</strong> / night</span>
-                                <span class="flex-none rounded-full border border-stone-900 px-2 py-1 text-xs">Available</span>
+                                @if ($apartment->is_booked_today)
+                                    <span class="flex-none rounded-full border border-red-700 bg-red-50 px-2 py-1 text-xs text-red-800">Booked</span>
+                                @else
+                                    <span class="flex-none rounded-full border border-green-700 bg-green-50 px-2 py-1 text-xs text-green-800">Available</span>
+                                @endif
                             </div>
                         </div>
                     </article>

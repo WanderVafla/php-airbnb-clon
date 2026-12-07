@@ -125,6 +125,22 @@ class Apartment extends Model
     }
 
     /**
+     * Add an is_booked_today attribute: true when a booking that is not cancelled covers today.
+     * end_date is the departure day, so the apartment is free again on that day.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function withBookedToday(Builder $query): void
+    {
+        $query->withExists(['bookings as is_booked_today' => fn (Builder $bookingQuery) => $bookingQuery
+            ->whereNot('status', BookingStatus::Cancelled)
+            ->whereDate('start_date', '<=', today())
+            ->whereDate('end_date', '>', today()),
+        ]);
+    }
+
+    /**
      * Order the apartments by the chosen sort, then by id so pages stay stable.
      *
      * @param  Builder<self>  $query

@@ -35,6 +35,7 @@ class ApartmentController extends Controller
 
         $apartments = Apartment::query()
             ->with(['address', 'coverImage'])
+            ->withBookedToday()
             ->when($location !== null, fn (Builder $query) => $query->inCity($location))
             ->when($scope === ApartmentScope::Mine, fn (Builder $query) => $query->ownedBy($request->user()))
             ->when($scope === ApartmentScope::Booked, fn (Builder $query) => $query->bookedBy($request->user()))
