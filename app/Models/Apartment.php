@@ -21,6 +21,29 @@ class Apartment extends Model
     use HasFactory;
 
     /**
+     * The largest value of apartments.id, a PostgreSQL "integer" (increments()).
+     */
+    public const int MAX_ID = 2147483647;
+
+    /**
+     * Find the apartment of a route parameter such as {apartment}.
+     * A value that is not an id the column can hold ("abc", 99999999999) finds nothing,
+     * so the route returns 404 instead of a database error.
+     */
+    public function resolveRouteBinding($value, $field = null): ?Model
+    {
+        $isPossibleId = filter_var($value, FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 1, 'max_range' => self::MAX_ID],
+        ]) !== false;
+
+        if ($field === null && ! $isPossibleId) {
+            return null;
+        }
+
+        return parent::resolveRouteBinding($value, $field);
+    }
+
+    /**
      * Get the storage disk that holds the apartment photos (config/apartments.php).
      */
     public static function photosDisk(): string

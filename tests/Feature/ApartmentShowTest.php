@@ -119,5 +119,8 @@ test('an id that is not a valid number returns 404', function (string $id) {
         ->assertNotFound();
 })->with([
     'letters' => ['abc'],
-    'too big for the column' => ['99999999999999999999'],
+    'zero' => ['0'],
+    'one more than the largest id' => [(string) (Apartment::MAX_ID + 1)],
+    'eleven digits' => ['99999999999'],
+    'too big for PHP' => ['99999999999999999999'],
 ]);
