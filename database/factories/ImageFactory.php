@@ -20,7 +20,7 @@ class ImageFactory extends Factory
     {
         return [
             'apartment_id' => Apartment::factory(),
-            'path' => 'apartments/'.fake()->uuid().'.jpg',
+            'path' => config('apartments.photos.directory').'/'.fake()->uuid().'.jpg',
         ];
     }
 }

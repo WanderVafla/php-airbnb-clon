@@ -16,16 +16,19 @@ class Apartment extends Model
     use HasFactory;
 
     /**
-     * Folder on the public disk that holds one sub-folder of photos per apartment.
+     * Get the storage disk that holds the apartment photos (config/apartments.php).
      */
-    public const string PHOTOS_DIRECTORY = 'apartments';
+    public static function photosDisk(): string
+    {
+        return config('apartments.photos.disk');
+    }
 
     /**
-     * Get the folder on the public disk that holds the photos of this apartment.
+     * Get the folder on the photos disk that holds the photos of this apartment.
      */
     public function photosDirectory(): string
     {
-        return self::PHOTOS_DIRECTORY.'/'.$this->id;
+        return config('apartments.photos.directory').'/'.$this->id;
     }
 
     /**

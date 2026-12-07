@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Storage;
 uses(RefreshDatabase::class);
 
 test('it deletes an old folder whose apartment does not exist', function () {
-    $disk = Storage::fake('public');
+    $disk = Storage::fake(Apartment::photosDisk());
     $disk->put('apartments/999/photo.jpg', 'image');
     $this->travel(2)->hours();
 
@@ -17,7 +17,7 @@ test('it deletes an old folder whose apartment does not exist', function () {
 });
 
 test('it keeps the folder of an apartment that exists', function () {
-    $disk = Storage::fake('public');
+    $disk = Storage::fake(Apartment::photosDisk());
     $apartment = Apartment::factory()->create();
     $disk->put("apartments/{$apartment->id}/photo.jpg", 'image');
     $this->travel(2)->hours();
@@ -28,7 +28,7 @@ test('it keeps the folder of an apartment that exists', function () {
 });
 
 test('it keeps an orphan folder changed during the grace period', function () {
-    $disk = Storage::fake('public');
+    $disk = Storage::fake(Apartment::photosDisk());
     $disk->put('apartments/999/photo.jpg', 'image');
     $this->travel(30)->minutes();
 
@@ -38,7 +38,7 @@ test('it keeps an orphan folder changed during the grace period', function () {
 });
 
 test('it keeps a folder whose name is not an apartment id', function () {
-    $disk = Storage::fake('public');
+    $disk = Storage::fake(Apartment::photosDisk());
     $disk->put('apartments/defaults/placeholder.jpg', 'image');
     $this->travel(2)->hours();
 
@@ -48,7 +48,7 @@ test('it keeps a folder whose name is not an apartment id', function () {
 });
 
 test('the dry run lists the orphan folder without deleting it', function () {
-    $disk = Storage::fake('public');
+    $disk = Storage::fake(Apartment::photosDisk());
     $disk->put('apartments/999/photo.jpg', 'image');
     $this->travel(2)->hours();
 

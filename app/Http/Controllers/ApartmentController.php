@@ -9,6 +9,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Throwable;
 
@@ -43,18 +44,28 @@ class ApartmentController extends Controller
             'street' => ['required', 'string', 'max:255'],
             'postal_code' => ['required', 'string', 'max:10'],
             'city' => ['required', 'string', 'max:100'],
-            'photos' => ['required', 'array', 'max:10'],
-            'photos.*' => ['bail', 'required', 'image', 'mimes:jpg,jpeg,png,webp',
-                'max:5120', 'dimensions:min_width=800,min_height=600'],
+            'photos' => ['required', 'array', 'max:'.config('apartments.photos.max_files')],
+            'photos.*' => [
+                'bail',
+                'required',
+                'image',
+                'mimes:'.implode(',', config('apartments.photos.mimes')),
+                'max:'.config('apartments.photos.max_size_kb'),
+                Rule::dimensions()
+                    ->minWidth(config('apartments.photos.min_width'))
+                    ->minHeight(config('apartments.photos.min_height')),
+            ],
         ], attributes: [
-            'photos.*' => 'photo #:position',
+            'photos.*' => __('apartments.validation.photo_attribute'),
         ]);
+
+        $photosDisk = Apartment::photosDisk();
 
         /** @var list<string> $storedPhotoPaths */
         $storedPhotoPaths = [];
 
         try {
-            $apartment = DB::transaction(function () use ($request, $data, &$storedPhotoPaths): Apartment {
+            $apartment = DB::transaction(function () use ($request, $data, $photosDisk, &$storedPhotoPaths): Apartment {
                 $address = Address::create([
                     'street' => $data['street'],
                     'postal_code' => $data['postal_code'],
@@ -70,7 +81,7 @@ class ApartmentController extends Controller
                 ]);
 
                 foreach ($request->file('photos', []) as $photo) {
-                    $path = $photo->store($apartment->photosDirectory(), 'public');
+                    $path = $photo->store($apartment->photosDirectory(), $photosDisk);
                     $storedPhotoPaths[] = $path;
 
                     $apartment->images()->create(['path' => $path]);
@@ -80,13 +91,13 @@ class ApartmentController extends Controller
             });
         } catch (Throwable $exception) {
             // The rollback removes the rows but not the files, so delete them here.
-            Storage::disk('public')->delete($storedPhotoPaths);
+            Storage::disk($photosDisk)->delete($storedPhotoPaths);
 
             throw $exception;
         }
 
         return redirect()->route('apartments.show', $apartment)
-            ->with(FlashType::Success->value, 'Apartment created.');
+            ->with(FlashType::Success->value, __('apartments.created'));
     }
 
     /**

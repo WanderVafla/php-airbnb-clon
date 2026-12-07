@@ -14,19 +14,12 @@ use Illuminate\Support\Facades\Storage;
 class PruneApartmentPhotos extends Command
 {
     /**
-     * Minutes a folder must stay untouched before it can be deleted.
-     * A request that is still creating its apartment has not committed yet,
-     * so its folder looks like an orphan to this command.
-     */
-    private const int GRACE_PERIOD_MINUTES = 60;
-
-    /**
      * Execute the console command.
      */
     public function handle(): int
     {
-        $disk = Storage::disk('public');
-        $orphanDirectories = collect($disk->directories(Apartment::PHOTOS_DIRECTORY))
+        $disk = Storage::disk(Apartment::photosDisk());
+        $orphanDirectories = collect($disk->directories(config('apartments.photos.directory')))
             ->filter(fn (string $directory): bool => $this->isOrphan($disk, $directory));
 
         foreach ($orphanDirectories as $directory) {
@@ -47,7 +40,9 @@ class PruneApartmentPhotos extends Command
 
     /**
      * Check that the folder is named after an apartment id that does not exist
-     * and that none of its files is newer than the grace period.
+     * and that none of its files is newer than the grace period
+     * (config apartments.photos.prune_grace_minutes). A request that is still
+     * creating its apartment has not committed yet, so its folder looks like an orphan.
      */
     private function isOrphan(Filesystem $disk, string $directory): bool
     {
@@ -57,7 +52,7 @@ class PruneApartmentPhotos extends Command
             return false;
         }
 
-        $gracePeriodLimit = now()->subMinutes(self::GRACE_PERIOD_MINUTES)->getTimestamp();
+        $gracePeriodLimit = now()->subMinutes(config('apartments.photos.prune_grace_minutes'))->getTimestamp();
 
         return collect($disk->allFiles($directory))
             ->every(fn (string $file): bool => $disk->lastModified($file) < $gracePeriodLimit);

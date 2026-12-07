@@ -32,13 +32,14 @@ function validApartmentPayload(array $overrides = []): array
 }
 
 test('an owner creates an apartment with its address and photos in its own folder', function () {
-    Storage::fake('public');
+    Storage::fake(Apartment::photosDisk());
     $owner = User::factory()->create();
 
     $response = $this->actingAs($owner)->post(route('apartments.store'), validApartmentPayload());
 
     $apartment = Apartment::sole();
-    $response->assertRedirect(route('apartments.show', $apartment));
+    $response->assertRedirect(route('apartments.show', $apartment))
+        ->assertSessionHas('success', 'Apartment created.');
 
     expect($apartment->owner_id)->toBe($owner->id)
         ->and($apartment->title)->toBe('Bright studio near the lake')
@@ -57,11 +58,11 @@ test('an owner creates an apartment with its address and photos in its own folde
     expect($photoPaths)->toHaveCount(2)
         ->each->toStartWith("apartments/{$apartment->id}/");
 
-    Storage::disk('public')->assertExists($photoPaths->all());
+    Storage::disk(Apartment::photosDisk())->assertExists($photoPaths->all());
 });
 
 test('a failed save deletes the photos already stored and keeps nothing in the database', function () {
-    Storage::fake('public');
+    Storage::fake(Apartment::photosDisk());
     $owner = User::factory()->create();
     Image::created(function (): never {
         throw new RuntimeException('Simulated database failure.');
@@ -71,14 +72,14 @@ test('a failed save deletes the photos already stored and keeps nothing in the d
         ->post(route('apartments.store'), validApartmentPayload())
         ->assertInternalServerError();
 
-    expect(Storage::disk('public')->allFiles())->toBeEmpty();
+    expect(Storage::disk(Apartment::photosDisk())->allFiles())->toBeEmpty();
     $this->assertDatabaseCount(Apartment::class, 0);
     $this->assertDatabaseCount(Address::class, 0);
     $this->assertDatabaseCount(Image::class, 0);
 });
 
 test('an apartment cannot be created without a photo', function () {
-    Storage::fake('public');
+    Storage::fake(Apartment::photosDisk());
     $owner = User::factory()->create();
 
     $this->actingAs($owner)
@@ -89,7 +90,7 @@ test('an apartment cannot be created without a photo', function () {
 });
 
 test('the form shows which photo is rejected and why', function () {
-    Storage::fake('public');
+    Storage::fake(Apartment::photosDisk());
     $owner = User::factory()->create();
     $payload = validApartmentPayload(['photos' => [
         UploadedFile::fake()->image('living-room.jpg', 800, 600),

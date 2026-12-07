@@ -58,6 +58,14 @@
                 $photoErrors = collect($errors->get('photos'))
                     ->merge(collect($errors->get('photos.*'))->flatten())
                     ->unique();
+
+                // Photo rules come from config/apartments.php, like the validation in ApartmentController::store.
+                $photoRules = config('apartments.photos');
+
+                // The file picker only shows these extensions: ".jpg,.jpeg,.png,.webp".
+                $acceptedPhotoTypes = collect($photoRules['mimes'])
+                    ->map(fn (string $extension): string => '.'.$extension)
+                    ->implode(',');
             @endphp
 
             <div class="flex flex-col gap-2">
@@ -73,7 +81,7 @@
                         id="photos"
                         name="photos[]"
                         type="file"
-                        accept="image/jpeg,image/png,image/webp"
+                        accept="{{ $acceptedPhotoTypes }}"
                         multiple
                         required
                         aria-describedby="photos-hint{{ $photoErrors->isNotEmpty() ? ' photos-error' : '' }}"
@@ -82,7 +90,8 @@
                     >
                     <span id="photos-hint" class="text-[13px] text-stone-600">
                         You can select several files at once (Ctrl or Shift + click).
-                        JPG, PNG or WebP, at least 800×600 px, max 5 MB each, up to 10 files.
+                        JPG, PNG or WebP, at least {{ $photoRules['min_width'] }}×{{ $photoRules['min_height'] }} px,
+                        max {{ $photoRules['max_size_kb'] / 1024 }} MB each, up to {{ $photoRules['max_files'] }} files.
                     </span>
 
                     {{-- Filled by resources/js/apartments/photo-list.js; stays hidden without JavaScript. --}}
