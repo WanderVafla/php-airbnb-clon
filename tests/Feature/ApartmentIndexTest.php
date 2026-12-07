@@ -4,8 +4,10 @@ use App\BookingStatus;
 use App\Models\Address;
 use App\Models\Apartment;
 use App\Models\Booking;
+use App\Models\Image;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
 
 uses(RefreshDatabase::class);
 
@@ -127,6 +129,34 @@ test('the list is sorted by price or by rooms', function (string $sort, array $e
     'rooms ascending' => ['rooms_asc', ['Expensive and small', 'Middle', 'Cheap and big']],
     'rooms descending' => ['rooms_desc', ['Cheap and big', 'Middle', 'Expensive and small']],
 ]);
+
+test('each card links to the page of its apartment', function () {
+    $apartment = Apartment::factory()->create();
+
+    $this->get(route('apartments.index'))
+        ->assertOk()
+        ->assertSee('href="'.route('apartments.show', $apartment).'"', escape: false);
+});
+
+test('each card shows the first photo of its apartment', function () {
+    Storage::fake(Apartment::photosDisk());
+    $apartment = Apartment::factory()->create();
+    $firstImage = Image::factory()->for($apartment)->create();
+    $secondImage = Image::factory()->for($apartment)->create();
+
+    $this->get(route('apartments.index'))
+        ->assertOk()
+        ->assertSee($firstImage->url)
+        ->assertDontSee($secondImage->url);
+});
+
+test('a card without photo shows a placeholder', function () {
+    Apartment::factory()->create();
+
+    $this->get(route('apartments.index'))
+        ->assertOk()
+        ->assertSee('No photo');
+});
 
 test('an empty list shows a message to clear the filters', function () {
     $this->get(route('apartments.index'))

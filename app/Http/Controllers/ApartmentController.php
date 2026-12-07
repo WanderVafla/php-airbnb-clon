@@ -34,7 +34,7 @@ class ApartmentController extends Controller
         $sort = $request->sort();
 
         $apartments = Apartment::query()
-            ->with('address')
+            ->with(['address', 'coverImage'])
             ->when($location !== null, fn (Builder $query) => $query->inCity($location))
             ->when($scope === ApartmentScope::Mine, fn (Builder $query) => $query->ownedBy($request->user()))
             ->when($scope === ApartmentScope::Booked, fn (Builder $query) => $query->bookedBy($request->user()))

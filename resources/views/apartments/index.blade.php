@@ -1,6 +1,6 @@
 {{--
     Apartments list (issue #6). The filters are query parameters validated by IndexApartmentRequest.
-    The photo and the "Available" badge of the cards are still placeholders.
+    Each card shows the first photo and opens the apartment page. The "Available" badge is still a placeholder.
 --}}
 @use('App\ApartmentScope')
 @use('App\ApartmentSort')
@@ -95,15 +95,36 @@
         @else
             <div class="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-6">
                 @foreach ($apartments as $apartment)
-                    <article class="flex flex-col overflow-hidden rounded-xl border border-stone-300 bg-white">
-                        <div class="flex h-45 items-center justify-center border-b border-stone-300 bg-stone-200 text-sm text-stone-600">Photo</div>
-                        <div class="flex flex-col gap-1.5 p-4">
+                    {{-- The title link covers the whole card (after:inset-0), so a click anywhere opens the apartment. --}}
+                    <article class="relative flex flex-col overflow-hidden rounded-xl border border-stone-300 bg-white hover:border-stone-500 hover:shadow-md has-focus-visible:outline-2 has-focus-visible:outline-blue-600">
+                        @if ($apartment->coverImage)
+                            <img
+                                src="{{ $apartment->coverImage->url }}"
+                                alt=""
+                                loading="lazy"
+                                class="h-45 w-full border-b border-stone-300 bg-stone-200 object-cover"
+                            >
+                        @else
+                            <div class="flex h-45 items-center justify-center border-b border-stone-300 bg-stone-200 text-sm text-stone-600">No photo</div>
+                        @endif
+                        <div class="flex grow flex-col gap-1.5 p-4">
+                            <strong title="{{ $apartment->title }}" class="truncate text-[17px]">
+                                <a
+                                    href="{{ route('apartments.show', $apartment) }}"
+                                    class="after:absolute after:inset-0 focus-visible:outline-none"
+                                >{{ $apartment->title }}</a>
+                            </strong>
+                            @if ($apartment->description)
+                                <p class="line-clamp-2 text-sm wrap-break-word text-stone-700">{{ $apartment->description }}</p>
+                            @endif
+                            <span class="truncate text-sm text-stone-600">{{ $apartment->address->city }}</span>
+
+                            {{-- mt-auto keeps the rooms and price at the bottom, so they line up across the cards of a row. --}}
+                            <span class="mt-auto pt-2 text-sm text-stone-600">{{ $apartment->rooms }} {{ Str::plural('room', $apartment->rooms) }}</span>
                             <div class="flex items-center justify-between gap-2">
-                                <strong class="text-[17px]">{{ $apartment->title }}</strong>
-                                <span class="rounded-full border border-stone-900 px-2 py-1 text-xs">Available</span>
+                                <span class="text-[15px]"><strong>{{ $apartment->price_per_night }}</strong> / night</span>
+                                <span class="flex-none rounded-full border border-stone-900 px-2 py-1 text-xs">Available</span>
                             </div>
-                            <span class="text-sm text-stone-600">{{ $apartment->address->city }} · {{ $apartment->rooms }} rooms</span>
-                            <span class="text-[15px]"><strong>{{ $apartment->price_per_night }}</strong> / night</span>
                         </div>
                     </article>
                 @endforeach

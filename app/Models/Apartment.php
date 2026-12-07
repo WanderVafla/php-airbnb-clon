@@ -12,6 +12,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable(['owner_id', 'address_id', 'title', 'description', 'rooms', 'price_per_night'])]
 class Apartment extends Model
@@ -63,6 +64,16 @@ class Apartment extends Model
     public function images(): HasMany
     {
         return $this->hasMany(Image::class);
+    }
+
+    /**
+     * Get the cover image of the apartment: the first photo uploaded.
+     *
+     * @return HasOne<Image, $this>
+     */
+    public function coverImage(): HasOne
+    {
+        return $this->hasOne(Image::class)->oldestOfMany();
     }
 
     /**
