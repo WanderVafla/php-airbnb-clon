@@ -1,8 +1,10 @@
 <?php
 
+use App\Console\Commands\PruneApartmentPhotos;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
@@ -41,3 +43,5 @@ Artisan::command('db:rows {table} {--limit=20}', function (string $table): int {
 
     return self::SUCCESS;
 })->purpose('Show the latest rows of a database table');
+
+Schedule::command(PruneApartmentPhotos::class)->monthly();
