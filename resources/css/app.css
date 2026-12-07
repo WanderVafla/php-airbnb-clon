@@ -6,4 +6,53 @@
 @theme {
     --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+
+    /* Flash toast: slides in from the top, stays 10 seconds, then slides out and hides. */
+    --animate-flash-toast: flash-toast 10s ease-in-out forwards;
+    /* Same timing without movement, for people who ask for reduced motion. */
+    --animate-flash-toast-fade: flash-toast-fade 10s ease-in-out forwards;
+    /* The line at the bottom of a toast: shrinks while the toast is fully shown. */
+    --animate-flash-toast-timer: flash-toast-timer 10s linear forwards;
+
+    @keyframes flash-toast-timer {
+        0%,
+        5% {
+            transform: scaleX(1);
+        }
+        95%,
+        100% {
+            transform: scaleX(0);
+        }
+    }
+
+    @keyframes flash-toast {
+        0% {
+            transform: translateY(-140%);
+            opacity: 0;
+        }
+        5%,
+        95% {
+            transform: translateY(0);
+            opacity: 1;
+        }
+        100% {
+            transform: translateY(-140%);
+            opacity: 0;
+            visibility: hidden;
+        }
+    }
+
+    @keyframes flash-toast-fade {
+        0% {
+            opacity: 0;
+        }
+        3%,
+        97% {
+            opacity: 1;
+        }
+        100% {
+            opacity: 0;
+            visibility: hidden;
+        }
+    }
 }
