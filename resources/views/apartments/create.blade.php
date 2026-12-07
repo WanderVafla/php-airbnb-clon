@@ -13,7 +13,7 @@
 
         <form
             method="POST"
-            action="{{ url('/apartments') }}"
+            action="{{ route('apartments.store') }}"
             enctype="multipart/form-data"
             class="flex flex-col gap-5 rounded-xl border border-stone-300 bg-white p-6"
             novalidate
@@ -53,16 +53,16 @@
                 <x-form.input name="rooms" label="Number of rooms *" type="number" min="1" max="32767" step="1" inputmode="numeric" required />
             </div>
 
+            {{--
+                $photoErrors: errors of the list are under "photos", errors of one file under "photos.0", "photos.1"...
+                $photoRules: from config/apartments.php, like the validation in ApartmentController::store.
+                $acceptedPhotoTypes: extensions the file picker shows, e.g. ".jpg,.jpeg,.png,.webp".
+            --}}
             @php
-                // Errors of the list are under "photos", errors of one file under "photos.0", "photos.1"...
                 $photoErrors = collect($errors->get('photos'))
                     ->merge(collect($errors->get('photos.*'))->flatten())
                     ->unique();
-
-                // Photo rules come from config/apartments.php, like the validation in ApartmentController::store.
                 $photoRules = config('apartments.photos');
-
-                // The file picker only shows these extensions: ".jpg,.jpeg,.png,.webp".
                 $acceptedPhotoTypes = collect($photoRules['mimes'])
                     ->map(fn (string $extension): string => '.'.$extension)
                     ->implode(',');
@@ -125,7 +125,7 @@
                 <button type="submit" class="min-h-12 cursor-pointer rounded-md bg-blue-600 px-6 font-semibold text-white hover:bg-blue-700">
                     Create apartment
                 </button>
-                <a href="{{ url('/apartments') }}" class="text-[15px] text-blue-600 underline hover:text-blue-700">Cancel</a>
+                <a href="{{ route('apartments.index') }}" class="text-[15px] text-blue-600 underline hover:text-blue-700">Cancel</a>
             </div>
         </form>
     </div>

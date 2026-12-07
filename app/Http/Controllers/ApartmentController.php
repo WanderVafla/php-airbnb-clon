@@ -29,7 +29,7 @@ class ApartmentController extends Controller
     /**
      * Show the form for creating a new resource.
      */
-    public function create()
+    public function create(): View
     {
         return view('apartments.create');
     }
@@ -121,10 +121,11 @@ class ApartmentController extends Controller
 
     /**
      * Display the specified resource.
+     *
+     * Placeholder for issue #7: the view only shows "Demo" for now.
      */
     public function show(Apartment $apartment): View
     {
-        // Placeholder for issue #7: the view only shows "Demo" for now.
         return view('apartments.show', ['apartment' => $apartment]);
     }
 
