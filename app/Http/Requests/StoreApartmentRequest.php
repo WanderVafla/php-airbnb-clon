@@ -19,7 +19,7 @@ class StoreApartmentRequest extends FormRequest
 
     /**
      * Get the validation rules that apply to the request.
-     * Field limits follow the database columns; photo rules come from config/apartments.php.
+     * Field limits follow the database columns; the description and photo rules come from config/apartments.php.
      *
      * @return array<string, ValidationRule|array<mixed>|string>
      */
@@ -27,7 +27,7 @@ class StoreApartmentRequest extends FormRequest
     {
         return [
             'title' => ['required', 'string', 'max:150'],
-            'description' => ['nullable', 'string'],
+            'description' => ['nullable', 'string', 'max:'.config('apartments.description.max_length')],
             'rooms' => ['required', 'integer', 'min:1', 'max:32767'],
             'price_per_night' => ['required', 'decimal:0,2', 'min:0', 'max:99999999.99'],
             'street' => ['required', 'string', 'max:255'],

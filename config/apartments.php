@@ -4,6 +4,22 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Apartment Description
+    |--------------------------------------------------------------------------
+    |
+    | The longest description the create form accepts, in characters.
+    | The column is "text", so this is a product limit, not a database one.
+    |
+    */
+
+    'description' => [
+
+        'max_length' => 2000,
+
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Apartment Photos
     |--------------------------------------------------------------------------
     |

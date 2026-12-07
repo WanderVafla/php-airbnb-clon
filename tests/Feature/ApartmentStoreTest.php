@@ -106,6 +106,17 @@ test('an apartment cannot be created without a photo', function () {
     $this->assertDatabaseCount(Apartment::class, 0);
 });
 
+test('a description longer than the limit is refused', function () {
+    $owner = User::factory()->create();
+    $tooLong = str_repeat('a', config('apartments.description.max_length') + 1);
+
+    $this->actingAs($owner)
+        ->post(route('apartments.store'), validApartmentPayload(['description' => $tooLong]))
+        ->assertSessionHasErrors(['description' => 'The description field must not be greater than 2000 characters.']);
+
+    $this->assertDatabaseCount(Apartment::class, 0);
+});
+
 test('it rejects photos outside the upload limits', function (Closure $makePhotos, string $errorKey, string $errorMessage) {
     Storage::fake(Apartment::photosDisk());
     $owner = User::factory()->create();
