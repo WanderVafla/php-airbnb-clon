@@ -87,6 +87,20 @@ class Apartment extends Model
     }
 
     /**
+     * Get the booking that covers today, if any (see Booking::coveringToday).
+     * If several do, the one that ends last is taken.
+     *
+     * @return HasOne<Booking, $this>
+     */
+    public function currentBooking(): HasOne
+    {
+        return $this->hasOne(Booking::class)->ofMany(
+            ['end_date' => 'max'],
+            fn (Builder $bookingQuery) => $bookingQuery->coveringToday(),
+        );
+    }
+
+    /**
      * Keep the apartments whose city contains the text, ignoring case.
      * "%" and "_" in the text are matched as plain characters, not as LIKE wildcards.
      *
@@ -126,18 +140,13 @@ class Apartment extends Model
 
     /**
      * Add an is_booked_today attribute: true when a booking that is not cancelled covers today.
-     * end_date is the departure day, so the apartment is free again on that day.
      *
      * @param  Builder<self>  $query
      */
     #[Scope]
     protected function withBookedToday(Builder $query): void
     {
-        $query->withExists(['bookings as is_booked_today' => fn (Builder $bookingQuery) => $bookingQuery
-            ->whereNot('status', BookingStatus::Cancelled)
-            ->whereDate('start_date', '<=', today())
-            ->whereDate('end_date', '>', today()),
-        ]);
+        $query->withExists(['bookings as is_booked_today' => fn (Builder $bookingQuery) => $bookingQuery->coveringToday()]);
     }
 
     /**
