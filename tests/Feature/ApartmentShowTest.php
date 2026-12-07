@@ -32,6 +32,25 @@ test('a guest sees the details of an apartment', function () {
         ]);
 });
 
+test('the details page escapes the HTML of every text the users wrote', function () {
+    $owner = User::factory()->create(['first_name' => '<b>owner</b>']);
+    $address = Address::factory()->create([
+        'street' => '<b>street</b>',
+        'postal_code' => '<b>1</b>',
+        'city' => '<b>city</b>',
+    ]);
+    $apartment = Apartment::factory()->for($owner, 'owner')->for($address)->create([
+        'title' => '<script>alert("title")</script>',
+        'description' => '<script>alert("description")</script>',
+    ]);
+
+    $this->get(route('apartments.show', $apartment))
+        ->assertOk()
+        ->assertSee(['&lt;script&gt;alert(', '&lt;b&gt;owner&lt;/b&gt;', '&lt;b&gt;street&lt;/b&gt;', '&lt;b&gt;1&lt;/b&gt;', '&lt;b&gt;city&lt;/b&gt;'], escape: false)
+        ->assertDontSee('<script>alert(', escape: false)
+        ->assertDontSee(['<b>owner</b>', '<b>street</b>', '<b>1</b>', '<b>city</b>'], escape: false);
+});
+
 test('an apartment without description shows a message instead', function () {
     $apartment = Apartment::factory()->create(['description' => null]);
 
