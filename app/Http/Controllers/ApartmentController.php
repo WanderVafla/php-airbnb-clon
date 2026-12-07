@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\FlashType;
+use App\Http\Requests\StoreApartmentRequest;
 use App\Models\Address;
 use App\Models\Apartment;
 use App\PhotoStorageError;
@@ -11,7 +12,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use RuntimeException;
 use Throwable;
@@ -37,30 +37,9 @@ class ApartmentController extends Controller
     /**
      * Store a newly created resource in storage.
      */
-    public function store(Request $request): RedirectResponse
+    public function store(StoreApartmentRequest $request): RedirectResponse
     {
-        $data = $request->validate([
-            'title' => ['required', 'string', 'max:150'],
-            'description' => ['nullable', 'string'],
-            'rooms' => ['required', 'integer', 'min:1', 'max:32767'],
-            'price_per_night' => ['required', 'decimal:0,2', 'min:0', 'max:99999999.99'],
-            'street' => ['required', 'string', 'max:255'],
-            'postal_code' => ['required', 'string', 'max:10'],
-            'city' => ['required', 'string', 'max:100'],
-            'photos' => ['required', 'array', 'max:'.config('apartments.photos.max_files')],
-            'photos.*' => [
-                'bail',
-                'required',
-                'image',
-                'mimes:'.implode(',', config('apartments.photos.mimes')),
-                'max:'.config('apartments.photos.max_size_kb'),
-                Rule::dimensions()
-                    ->minWidth(config('apartments.photos.min_width'))
-                    ->minHeight(config('apartments.photos.min_height')),
-            ],
-        ], attributes: [
-            'photos.*' => __('apartments.validation.photo_attribute'),
-        ]);
+        $data = $request->validated();
 
         $photosDisk = Apartment::photosDisk();
         $freeBytes = disk_free_space(Storage::disk($photosDisk)->path(''));
