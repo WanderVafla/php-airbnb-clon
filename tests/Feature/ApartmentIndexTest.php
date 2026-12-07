@@ -49,6 +49,19 @@ test('the pagination keeps the filters in its links', function () {
         ->assertSee(route('apartments.index', ['sort' => 'rooms_desc', 'page' => 2]));
 });
 
+test('a page after the last one redirects to the last page with the same filters', function () {
+    config(['apartments.list.per_page' => 2]);
+    Apartment::factory()->count(3)->for(Address::factory()->state(['city' => 'Lausanne']))->create();
+
+    $this->get(route('apartments.index', ['location' => 'Lausanne', 'page' => 999]))
+        ->assertRedirect(route('apartments.index', ['location' => 'Lausanne', 'page' => 2]));
+});
+
+test('a page after the last one redirects to page 1 when nothing matches', function () {
+    $this->get(route('apartments.index', ['location' => 'Nowhere', 'page' => 3]))
+        ->assertRedirect(route('apartments.index', ['location' => 'Nowhere', 'page' => 1]));
+});
+
 test('the location filter finds a part of the city name, ignoring case', function () {
     $lausanne = Apartment::factory()->for(Address::factory()->state(['city' => 'Lausanne']))->create();
     $geneva = Apartment::factory()->for(Address::factory()->state(['city' => 'Geneva']))->create();

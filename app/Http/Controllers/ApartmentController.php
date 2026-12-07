@@ -25,9 +25,10 @@ class ApartmentController extends Controller
      * Display a listing of the resource.
      *
      * The query parameters (location, scope, sort) are validated by IndexApartmentRequest;
-     * the pagination links keep them.
+     * the pagination links keep them. A page after the last one (a stale bookmark, or
+     * fewer results since) redirects to the last page, keeping the filters.
      */
-    public function index(IndexApartmentRequest $request): View
+    public function index(IndexApartmentRequest $request): View|RedirectResponse
     {
         $location = $request->location();
         $scope = $request->scope();
@@ -42,6 +43,10 @@ class ApartmentController extends Controller
             ->sortedBy($sort)
             ->paginate(config('apartments.list.per_page'))
             ->withQueryString();
+
+        if ($apartments->currentPage() > $apartments->lastPage()) {
+            return redirect($apartments->url($apartments->lastPage()));
+        }
 
         return view('apartments.index', [
             'apartments' => $apartments,
