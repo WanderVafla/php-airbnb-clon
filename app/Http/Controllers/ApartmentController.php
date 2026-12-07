@@ -2,11 +2,14 @@
 
 namespace App\Http\Controllers;
 
+use App\ApartmentScope;
 use App\FlashType;
+use App\Http\Requests\IndexApartmentRequest;
 use App\Http\Requests\StoreApartmentRequest;
 use App\Models\Address;
 use App\Models\Apartment;
 use App\PhotoStorageError;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -20,10 +23,37 @@ class ApartmentController extends Controller
 {
     /**
      * Display a listing of the resource.
+     *
+     * The query parameters (location, scope, sort) are validated by IndexApartmentRequest;
+     * the pagination links keep them. A page after the last one (a stale bookmark, or
+     * fewer results since) redirects to the last page, keeping the filters.
      */
-    public function index()
+    public function index(IndexApartmentRequest $request): View|RedirectResponse
     {
-        //
+        $location = $request->location();
+        $scope = $request->scope();
+        $sort = $request->sort();
+
+        $apartments = Apartment::query()
+            ->with(['address', 'coverImage'])
+            ->withBookedToday()
+            ->when($location !== null, fn (Builder $query) => $query->inCity($location))
+            ->when($scope === ApartmentScope::Mine, fn (Builder $query) => $query->ownedBy($request->user()))
+            ->when($scope === ApartmentScope::Booked, fn (Builder $query) => $query->bookedBy($request->user()))
+            ->sortedBy($sort)
+            ->paginate(config('apartments.list.per_page'))
+            ->withQueryString();
+
+        if ($apartments->currentPage() > $apartments->lastPage()) {
+            return redirect($apartments->url($apartments->lastPage()));
+        }
+
+        return view('apartments.index', [
+            'apartments' => $apartments,
+            'location' => $location,
+            'scope' => $scope,
+            'sort' => $sort,
+        ]);
     }
 
     /**

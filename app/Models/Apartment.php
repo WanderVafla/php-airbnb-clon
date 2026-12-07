@@ -2,12 +2,17 @@
 
 namespace App\Models;
 
+use App\ApartmentSort;
+use App\BookingStatus;
 use Database\Factories\ApartmentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 #[Fillable(['owner_id', 'address_id', 'title', 'description', 'rooms', 'price_per_night'])]
 class Apartment extends Model
@@ -62,6 +67,16 @@ class Apartment extends Model
     }
 
     /**
+     * Get the cover image of the apartment: the first photo uploaded.
+     *
+     * @return HasOne<Image, $this>
+     */
+    public function coverImage(): HasOne
+    {
+        return $this->hasOne(Image::class)->oldestOfMany();
+    }
+
+    /**
      * Get the bookings of the apartment.
      *
      * @return HasMany<Booking, $this>
@@ -69,6 +84,71 @@ class Apartment extends Model
     public function bookings(): HasMany
     {
         return $this->hasMany(Booking::class);
+    }
+
+    /**
+     * Keep the apartments whose city contains the text, ignoring case.
+     * "%" and "_" in the text are matched as plain characters, not as LIKE wildcards.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function inCity(Builder $query, string $city): void
+    {
+        $pattern = '%'.addcslashes($city, '%_\\').'%';
+
+        $query->whereHas('address', fn (Builder $addressQuery) => $addressQuery->whereLike('city', $pattern));
+    }
+
+    /**
+     * Keep the apartments the user owns.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function ownedBy(Builder $query, User $user): void
+    {
+        $query->whereBelongsTo($user, 'owner');
+    }
+
+    /**
+     * Keep the apartments the user has booked; cancelled bookings do not count.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function bookedBy(Builder $query, User $user): void
+    {
+        $query->whereHas('bookings', fn (Builder $bookingQuery) => $bookingQuery
+            ->whereBelongsTo($user)
+            ->whereNot('status', BookingStatus::Cancelled));
+    }
+
+    /**
+     * Add an is_booked_today attribute: true when a booking that is not cancelled covers today.
+     * end_date is the departure day, so the apartment is free again on that day.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function withBookedToday(Builder $query): void
+    {
+        $query->withExists(['bookings as is_booked_today' => fn (Builder $bookingQuery) => $bookingQuery
+            ->whereNot('status', BookingStatus::Cancelled)
+            ->whereDate('start_date', '<=', today())
+            ->whereDate('end_date', '>', today()),
+        ]);
+    }
+
+    /**
+     * Order the apartments by the chosen sort, then by id so pages stay stable.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function sortedBy(Builder $query, ApartmentSort $sort): void
+    {
+        $query->orderBy($sort->column(), $sort->direction())->orderBy('id');
     }
 
     /**
