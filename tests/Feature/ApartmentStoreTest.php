@@ -106,6 +106,37 @@ test('an apartment cannot be created without a photo', function () {
     $this->assertDatabaseCount(Apartment::class, 0);
 });
 
+test('it rejects photos outside the upload limits', function (Closure $makePhotos, string $errorKey, string $errorMessage) {
+    Storage::fake(Apartment::photosDisk());
+    $owner = User::factory()->create();
+
+    $this->actingAs($owner)
+        ->post(route('apartments.store'), validApartmentPayload(['photos' => $makePhotos()]))
+        ->assertSessionHasErrors([$errorKey => $errorMessage]);
+
+    expect(Storage::disk(Apartment::photosDisk())->allFiles())->toBeEmpty();
+    $this->assertDatabaseCount(Apartment::class, 0);
+})->with([
+    'too many photos' => [
+        fn () => array_map(
+            fn (int $number): UploadedFile => UploadedFile::fake()->image("room-{$number}.jpg", 800, 600),
+            range(1, config('apartments.photos.max_files') + 1),
+        ),
+        'photos',
+        'The photos field must not have more than 10 items.',
+    ],
+    'photo too big' => [
+        fn () => [UploadedFile::fake()->image('big.jpg', 800, 600)->size(config('apartments.photos.max_size_kb') + 1)],
+        'photos.0',
+        'The photo #1 field must not be greater than 5120 kilobytes.',
+    ],
+    'photo too small' => [
+        fn () => [UploadedFile::fake()->image('small.jpg', config('apartments.photos.min_width') - 1, 600)],
+        'photos.0',
+        'The photo #1 field has invalid image dimensions.',
+    ],
+]);
+
 test('the form shows which photo is rejected and why', function () {
     Storage::fake(Apartment::photosDisk());
     $owner = User::factory()->create();
