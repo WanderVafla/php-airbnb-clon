@@ -19,3 +19,11 @@ test('an unknown apartment returns 404', function () {
     $this->get(route('apartments.show', 999))
         ->assertNotFound();
 });
+
+test('an id that is not a valid number returns 404', function (string $id) {
+    $this->get("/apartments/{$id}")
+        ->assertNotFound();
+})->with([
+    'letters' => ['abc'],
+    'too big for the column' => ['99999999999999999999'],
+]);
