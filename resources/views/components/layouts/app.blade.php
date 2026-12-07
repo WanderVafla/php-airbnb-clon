@@ -58,6 +58,8 @@
         </header>
 
         <main class="flex grow flex-col">
+            <x-flash.messages />
+
             {{ $slot }}
         </main>
 

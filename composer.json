@@ -48,12 +48,13 @@
         ],
         "dev": [
             "Composer\\Config::disableProcessTimeout",
-            "@php artisan dev"
+            "PHP_INI_SCAN_DIR=\"$(php -r 'echo getenv(\"PHP_INI_SCAN_DIR\");'):$PWD/.php\" php artisan dev"
         ],
         "test": [
             "@php artisan config:clear --ansi @no_additional_args",
             "@php artisan test"
         ],
+        "rows": "@php artisan db:rows",
         "post-autoload-dump": [
             "Illuminate\\Foundation\\ComposerScripts::postAutoloadDump",
             "@php artisan package:discover --ansi"

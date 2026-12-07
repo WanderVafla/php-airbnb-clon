@@ -16,6 +16,22 @@ class Apartment extends Model
     use HasFactory;
 
     /**
+     * Get the storage disk that holds the apartment photos (config/apartments.php).
+     */
+    public static function photosDisk(): string
+    {
+        return config('apartments.photos.disk');
+    }
+
+    /**
+     * Get the folder on the photos disk that holds the photos of this apartment.
+     */
+    public function photosDirectory(): string
+    {
+        return config('apartments.photos.directory').'/'.$this->id;
+    }
+
+    /**
      * Get the user who owns the apartment.
      *
      * @return BelongsTo<User, $this>

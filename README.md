@@ -104,6 +104,12 @@ The full lists are in `composer.json` and `package.json`.
 
    This runs `composer install`, `php artisan key:generate`, `php artisan migrate`, `npm install` and `npm run build`.
 
+   Then make the uploaded apartment photos visible in the browser (it creates the link `public/storage` → `storage/app/public`):
+
+   ```bash
+   php artisan storage:link
+   ```
+
    To fill the database with sample users, apartments and bookings, run:
 
    ```bash
@@ -118,6 +124,8 @@ The full lists are in `composer.json` and `package.json`.
 
    Then open <http://localhost:8000>.
 
+   `composer dev` also loads [`.php/uploads.ini`](.php/uploads.ini), which raises the PHP upload limits to 5 MB per file and 55 MB per request (10 photos). If you start the server another way, or in production, set the same values for `upload_max_filesize` and `post_max_size`.
+
 To stop the database, run `docker compose down`. The data stays in the Docker volume `pgsql-data`.
 
 ## Development
@@ -128,3 +136,16 @@ To stop the database, run `docker compose down`. The data stays in the Docker vo
 | Format the code (Pint, PSR-12) | `vendor/bin/pint` |
 | Reset the database | `php artisan migrate:fresh` |
 | Reset the database with sample data | `php artisan migrate:fresh --seed` |
+| Show the latest rows of a table | `composer rows <table>` (add `-- --limit=50` for more than 20 rows) |
+| List the photo folders of deleted apartments | `php artisan apartments:prune-photos --dry-run` |
+| Delete the photo folders of deleted apartments | `php artisan apartments:prune-photos` |
+
+### Scheduled tasks
+
+`apartments:prune-photos` runs once a month through the Laravel scheduler. It only deletes a folder when no apartment has its id and all its files are older than 1 hour. In production, add this cron line so the scheduler runs:
+
+```cron
+* * * * * cd /path/to/php-airbnb-clone && php artisan schedule:run >> /dev/null 2>&1
+```
+
+To see the scheduled tasks, run `php artisan schedule:list`.
