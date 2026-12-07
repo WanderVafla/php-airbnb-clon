@@ -1,0 +1,119 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Address;
+use App\Models\Apartment;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Throwable;
+
+class ApartmentController extends Controller
+{
+    /**
+     * Display a listing of the resource.
+     */
+    public function index()
+    {
+        //
+    }
+
+    /**
+     * Show the form for creating a new resource.
+     */
+    public function create()
+    {
+        return view('apartments.create');
+    }
+
+    /**
+     * Store a newly created resource in storage.
+     */
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:150'],
+            'description' => ['nullable', 'string'],
+            'rooms' => ['required', 'integer', 'min:1', 'max:32767'],
+            'price_per_night' => ['required', 'decimal:0,2', 'min:0', 'max:99999999.99'],
+            'street' => ['required', 'string', 'max:255'],
+            'postal_code' => ['required', 'string', 'max:10'],
+            'city' => ['required', 'string', 'max:100'],
+            'photos' => ['required', 'array', 'max:10'],
+            'photos.*' => ['bail', 'required', 'image', 'mimes:jpg,jpeg,png,webp',
+                'max:5120', 'dimensions:min_width=800,min_height=600'],
+        ], attributes: [
+            'photos.*' => 'photo #:position',
+        ]);
+
+        /** @var list<string> $storedPhotoPaths */
+        $storedPhotoPaths = [];
+
+        try {
+            $apartment = DB::transaction(function () use ($request, $data, &$storedPhotoPaths): Apartment {
+                $address = Address::create([
+                    'street' => $data['street'],
+                    'postal_code' => $data['postal_code'],
+                    'city' => $data['city'],
+                ]);
+
+                $apartment = $request->user()->apartments()->create([
+                    'address_id' => $address->id,
+                    'title' => $data['title'],
+                    'description' => $data['description'] ?? null,
+                    'rooms' => $data['rooms'],
+                    'price_per_night' => $data['price_per_night'],
+                ]);
+
+                foreach ($request->file('photos', []) as $photo) {
+                    $path = $photo->store($apartment->photosDirectory(), 'public');
+                    $storedPhotoPaths[] = $path;
+
+                    $apartment->images()->create(['path' => $path]);
+                }
+
+                return $apartment;
+            });
+        } catch (Throwable $exception) {
+            // The rollback removes the rows but not the files, so delete them here.
+            Storage::disk('public')->delete($storedPhotoPaths);
+
+            throw $exception;
+        }
+        return redirect()->route('apartments.show', $apartment)->with('success', "Apartment created");
+    }
+
+    /**
+     * Display the specified resource.
+     */
+    public function show(Apartment $apartment)
+    {
+        //
+    }
+
+    /**
+     * Show the form for editing the specified resource.
+     */
+    public function edit(Apartment $apartment)
+    {
+        //
+    }
+
+    /**
+     * Update the specified resource in storage.
+     */
+    public function update(Request $request, Apartment $apartment)
+    {
+        //
+    }
+
+    /**
+     * Remove the specified resource from storage.
+     */
+    public function destroy(Apartment $apartment)
+    {
+        //
+    }
+}

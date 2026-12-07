@@ -1,0 +1,115 @@
+<?php
+
+use App\Models\Address;
+use App\Models\Apartment;
+use App\Models\Image;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
+
+uses(RefreshDatabase::class);
+
+/**
+ * @return array<string, mixed>
+ */
+function validApartmentPayload(array $overrides = []): array
+{
+    return [
+        'title' => 'Bright studio near the lake',
+        'description' => 'Quiet studio with a lake view.',
+        'rooms' => 2,
+        'price_per_night' => '85.50',
+        'street' => 'Rue du Lac 12',
+        'postal_code' => '1000',
+        'city' => 'Lausanne',
+        'photos' => [
+            UploadedFile::fake()->image('living-room.jpg', 800, 600),
+            UploadedFile::fake()->image('bedroom.png', 800, 600),
+        ],
+        ...$overrides,
+    ];
+}
+
+test('an owner creates an apartment with its address and photos in its own folder', function () {
+    Storage::fake('public');
+    $owner = User::factory()->create();
+
+    $response = $this->actingAs($owner)->post(route('apartments.store'), validApartmentPayload());
+
+    $apartment = Apartment::sole();
+    $response->assertRedirect(route('apartments.show', $apartment));
+
+    expect($apartment->owner_id)->toBe($owner->id)
+        ->and($apartment->title)->toBe('Bright studio near the lake')
+        ->and($apartment->rooms)->toBe(2)
+        ->and($apartment->price_per_night)->toBe('85.50');
+
+    $this->assertDatabaseHas('addresses', [
+        'id' => $apartment->address_id,
+        'street' => 'Rue du Lac 12',
+        'postal_code' => '1000',
+        'city' => 'Lausanne',
+    ]);
+
+    $photoPaths = $apartment->images()->pluck('path');
+
+    expect($photoPaths)->toHaveCount(2)
+        ->each->toStartWith("apartments/{$apartment->id}/");
+
+    Storage::disk('public')->assertExists($photoPaths->all());
+});
+
+test('a failed save deletes the photos already stored and keeps nothing in the database', function () {
+    Storage::fake('public');
+    $owner = User::factory()->create();
+    Image::created(function (): never {
+        throw new RuntimeException('Simulated database failure.');
+    });
+
+    $this->actingAs($owner)
+        ->post(route('apartments.store'), validApartmentPayload())
+        ->assertInternalServerError();
+
+    expect(Storage::disk('public')->allFiles())->toBeEmpty();
+    $this->assertDatabaseCount(Apartment::class, 0);
+    $this->assertDatabaseCount(Address::class, 0);
+    $this->assertDatabaseCount(Image::class, 0);
+});
+
+test('an apartment cannot be created without a photo', function () {
+    Storage::fake('public');
+    $owner = User::factory()->create();
+
+    $this->actingAs($owner)
+        ->post(route('apartments.store'), validApartmentPayload(['photos' => []]))
+        ->assertSessionHasErrors(['photos' => 'The photos field is required.']);
+
+    $this->assertDatabaseCount(Apartment::class, 0);
+});
+
+test('the form shows which photo is rejected and why', function () {
+    Storage::fake('public');
+    $owner = User::factory()->create();
+    $payload = validApartmentPayload(['photos' => [
+        UploadedFile::fake()->image('living-room.jpg', 800, 600),
+        UploadedFile::fake()->create('contract.pdf', 10, 'application/pdf'),
+    ]]);
+
+    $this->actingAs($owner)
+        ->from(route('apartments.create'))
+        ->followingRedirects()
+        ->post(route('apartments.store'), $payload)
+        ->assertOk()
+        ->assertSee('The photo #2 field must be an image.')
+        ->assertDontSee('The photo #2 field has invalid image dimensions.');
+
+    $this->assertDatabaseCount(Apartment::class, 0);
+});
+
+test('a guest is sent to the login page', function () {
+    $this->post(route('apartments.store'), validApartmentPayload())
+        ->assertRedirect(route('login'));
+
+    $this->assertDatabaseCount(Apartment::class, 0);
+});

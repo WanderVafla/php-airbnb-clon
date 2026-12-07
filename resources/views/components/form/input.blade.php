@@ -16,7 +16,7 @@
         id="{{ $name }}"
         name="{{ $name }}"
         type="{{ $type }}"
-        @if ($keepsOldValue) value="{{ old($name) }}" @endif
+        @if ($keepsOldValue) value="{{ (string) old($name) }}" @endif
         @if ($hasError) aria-invalid="true" aria-describedby="{{ $name }}-error" @endif
         {{ $attributes->class([
             'rounded-md border px-3 py-2.5 focus:outline-2',

@@ -16,6 +16,19 @@ class Apartment extends Model
     use HasFactory;
 
     /**
+     * Folder on the public disk that holds one sub-folder of photos per apartment.
+     */
+    public const string PHOTOS_DIRECTORY = 'apartments';
+
+    /**
+     * Get the folder on the public disk that holds the photos of this apartment.
+     */
+    public function photosDirectory(): string
+    {
+        return self::PHOTOS_DIRECTORY.'/'.$this->id;
+    }
+
+    /**
      * Get the user who owns the apartment.
      *
      * @return BelongsTo<User, $this>
