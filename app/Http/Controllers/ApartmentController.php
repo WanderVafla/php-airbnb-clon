@@ -10,6 +10,7 @@ use App\Models\Address;
 use App\Models\Apartment;
 use App\PhotoStorageError;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -131,10 +132,18 @@ class ApartmentController extends Controller
     /**
      * Display the specified resource.
      *
-     * Placeholder for issue #7: the view only shows "Demo" for now.
+     * The photos are in upload order, so the first one is the cover of the list card.
+     * An unknown id returns 404 (route model binding).
      */
     public function show(Apartment $apartment): View
     {
+        $apartment->load([
+            'address',
+            'owner',
+            'images' => fn (HasMany $imageQuery) => $imageQuery->orderBy('id'),
+            'currentBooking',
+        ]);
+
         return view('apartments.show', ['apartment' => $apartment]);
     }
 

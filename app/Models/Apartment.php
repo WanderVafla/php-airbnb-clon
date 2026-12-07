@@ -21,6 +21,29 @@ class Apartment extends Model
     use HasFactory;
 
     /**
+     * The largest value of apartments.id, a PostgreSQL "integer" (increments()).
+     */
+    public const int MAX_ID = 2147483647;
+
+    /**
+     * Find the apartment of a route parameter such as {apartment}.
+     * A value that is not an id the column can hold ("abc", 99999999999) finds nothing,
+     * so the route returns 404 instead of a database error.
+     */
+    public function resolveRouteBinding($value, $field = null): ?Model
+    {
+        $isPossibleId = filter_var($value, FILTER_VALIDATE_INT, [
+            'options' => ['min_range' => 1, 'max_range' => self::MAX_ID],
+        ]) !== false;
+
+        if ($field === null && ! $isPossibleId) {
+            return null;
+        }
+
+        return parent::resolveRouteBinding($value, $field);
+    }
+
+    /**
      * Get the storage disk that holds the apartment photos (config/apartments.php).
      */
     public static function photosDisk(): string
@@ -87,6 +110,20 @@ class Apartment extends Model
     }
 
     /**
+     * Get the booking that covers today, if any (see Booking::coveringToday).
+     * If several do, the one that ends last is taken.
+     *
+     * @return HasOne<Booking, $this>
+     */
+    public function currentBooking(): HasOne
+    {
+        return $this->hasOne(Booking::class)->ofMany(
+            ['end_date' => 'max'],
+            fn (Builder $bookingQuery) => $bookingQuery->coveringToday(),
+        );
+    }
+
+    /**
      * Keep the apartments whose city contains the text, ignoring case.
      * "%" and "_" in the text are matched as plain characters, not as LIKE wildcards.
      *
@@ -126,18 +163,13 @@ class Apartment extends Model
 
     /**
      * Add an is_booked_today attribute: true when a booking that is not cancelled covers today.
-     * end_date is the departure day, so the apartment is free again on that day.
      *
      * @param  Builder<self>  $query
      */
     #[Scope]
     protected function withBookedToday(Builder $query): void
     {
-        $query->withExists(['bookings as is_booked_today' => fn (Builder $bookingQuery) => $bookingQuery
-            ->whereNot('status', BookingStatus::Cancelled)
-            ->whereDate('start_date', '<=', today())
-            ->whereDate('end_date', '>', today()),
-        ]);
+        $query->withExists(['bookings as is_booked_today' => fn (Builder $bookingQuery) => $bookingQuery->coveringToday()]);
     }
 
     /**

@@ -5,6 +5,8 @@ namespace App\Models;
 use App\BookingStatus;
 use Database\Factories\BookingFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -37,6 +39,20 @@ class Booking extends Model
     public function apartment(): BelongsTo
     {
         return $this->belongsTo(Apartment::class);
+    }
+
+    /**
+     * Keep the bookings that are not cancelled and cover today.
+     * end_date is the departure day, so a booking that ends today no longer counts.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function coveringToday(Builder $query): void
+    {
+        $query->whereNot('status', BookingStatus::Cancelled)
+            ->whereDate('start_date', '<=', today())
+            ->whereDate('end_date', '>', today());
     }
 
     /**

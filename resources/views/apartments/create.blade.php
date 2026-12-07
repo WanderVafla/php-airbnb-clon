@@ -28,6 +28,7 @@
                     id="description"
                     name="description"
                     rows="5"
+                    maxlength="{{ config('apartments.description.max_length') }}"
                     required
                     @error('description') aria-invalid="true" aria-describedby="description-error" @enderror
                     @class([
