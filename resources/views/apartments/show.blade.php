@@ -1,7 +1,7 @@
 {{--
     Apartment details page (issue #7).
     The status says "Booked until <departure day>" when a booking covers today, otherwise "Available now".
-    The first photo is shown large, the others as thumbnails under it.
+    The first photo is shown large; with several photos, the thumbnails and arrows change it.
     The tab title and the breadcrumb are shortened with "…"; the full title is the <h1>.
 --}}
 <x-layouts.app :title="Str::limit($apartment->title, 60)">
@@ -32,22 +32,63 @@
         </div>
 
         @if ($apartment->images->isNotEmpty())
-            <div class="flex flex-col gap-3">
-                <img
-                    src="{{ $apartment->images->first()->url }}"
-                    alt="Main photo of {{ $apartment->title }}"
-                    class="h-105 w-full rounded-xl border border-stone-300 bg-stone-200 object-cover"
-                >
+            {{--
+                Photo gallery, made dynamic by resources/js/apartments/photo-gallery.js.
+                Without JavaScript the arrows and the counter stay hidden, and each thumbnail opens its photo.
+            --}}
+            <div data-photo-gallery class="flex flex-col gap-3">
+                {{-- With a mouse, the arrows only show while the photo is hovered or an arrow has the keyboard focus; on touch screens they always show. --}}
+                <div class="group relative">
+                    <img
+                        data-gallery-main
+                        src="{{ $apartment->images->first()->url }}"
+                        alt="Photo 1 of {{ $apartment->title }}"
+                        class="h-105 w-full rounded-xl border border-stone-300 bg-stone-200 object-cover"
+                    >
+                    @if ($apartment->images->count() > 1)
+                        <button
+                            type="button"
+                            data-gallery-previous
+                            hidden
+                            aria-label="Previous photo"
+                            class="absolute top-1/2 left-3 flex size-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/90 text-stone-900 shadow-md transition-opacity hover:bg-white focus-visible:outline-2 focus-visible:outline-blue-600 pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100"
+                        >
+                            <svg aria-hidden="true" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"></path></svg>
+                        </button>
+                        <button
+                            type="button"
+                            data-gallery-next
+                            hidden
+                            aria-label="Next photo"
+                            class="absolute top-1/2 right-3 flex size-11 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full bg-white/90 text-stone-900 shadow-md transition-opacity hover:bg-white focus-visible:outline-2 focus-visible:outline-blue-600 pointer-fine:opacity-0 pointer-fine:group-focus-within:opacity-100 pointer-fine:group-hover:opacity-100"
+                        >
+                            <svg aria-hidden="true" class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"></path></svg>
+                        </button>
+                        <span
+                            data-gallery-counter
+                            hidden
+                            aria-live="polite"
+                            class="absolute right-3 bottom-3 rounded-full bg-stone-900/75 px-2.5 py-1 text-xs font-medium text-white"
+                        >1 / {{ $apartment->images->count() }}</span>
+                    @endif
+                </div>
                 @if ($apartment->images->count() > 1)
                     <ul class="grid grid-cols-[repeat(auto-fill,minmax(140px,1fr))] gap-3">
-                        @foreach ($apartment->images->skip(1) as $image)
+                        @foreach ($apartment->images as $image)
                             <li>
-                                <img
-                                    src="{{ $image->url }}"
-                                    alt="Photo {{ $loop->iteration + 1 }} of {{ $apartment->title }}"
-                                    loading="lazy"
-                                    class="h-24 w-full rounded-lg border border-stone-300 bg-stone-200 object-cover"
+                                <a
+                                    href="{{ $image->url }}"
+                                    data-gallery-thumbnail
+                                    @if ($loop->first) aria-current="true" @endif
+                                    class="block rounded-lg opacity-70 outline-offset-2 hover:opacity-100 focus-visible:outline-2 focus-visible:outline-blue-600 aria-[current=true]:opacity-100 aria-[current=true]:outline-3 aria-[current=true]:outline-blue-600"
                                 >
+                                    <img
+                                        src="{{ $image->url }}"
+                                        alt="Photo {{ $loop->iteration }} of {{ $apartment->title }}"
+                                        loading="lazy"
+                                        class="h-24 w-full rounded-lg border border-stone-300 bg-stone-200 object-cover"
+                                    >
+                                </a>
                             </li>
                         @endforeach
                     </ul>
@@ -112,4 +153,6 @@
             </aside>
         </div>
     </div>
+
+    @vite('resources/js/apartments/photo-gallery.js')
 </x-layouts.app>

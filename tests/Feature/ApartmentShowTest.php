@@ -40,7 +40,7 @@ test('an apartment without description shows a message instead', function () {
         ->assertSee('The owner has not written a description yet.');
 });
 
-test('the first photo is the main one and the others are thumbnails', function () {
+test('with several photos, the first is the main one and each thumbnail links to its photo', function () {
     Storage::fake(Apartment::photosDisk());
     $apartment = Apartment::factory()->create();
     $firstImage = Image::factory()->for($apartment)->create();
@@ -48,8 +48,25 @@ test('the first photo is the main one and the others are thumbnails', function (
 
     $this->get(route('apartments.show', $apartment))
         ->assertOk()
-        ->assertSeeInOrder([$firstImage->url, $secondImage->url])
+        ->assertSeeInOrder([
+            'data-gallery-main', $firstImage->url,
+            'href="'.$firstImage->url.'"', 'data-gallery-thumbnail',
+            'href="'.$secondImage->url.'"', 'data-gallery-thumbnail',
+        ], escape: false)
+        ->assertSee(['Previous photo', 'Next photo', '1 / 2'])
         ->assertDontSee('No photo');
+});
+
+test('with one photo, there are no thumbnails and no arrows', function () {
+    Storage::fake(Apartment::photosDisk());
+    $apartment = Apartment::factory()->create();
+    $image = Image::factory()->for($apartment)->create();
+
+    $this->get(route('apartments.show', $apartment))
+        ->assertOk()
+        ->assertSee($image->url)
+        ->assertDontSee('data-gallery-thumbnail', escape: false)
+        ->assertDontSee('Next photo');
 });
 
 test('an apartment without photo shows a placeholder', function () {
