@@ -1,8 +1,9 @@
 {{--
-    One flash message toast. $type is one of: success, error, warning, info.
+    One flash message toast. $type is an App\FlashType.
     $message is a string, or ['title' => ..., 'text' => ...] to show a bold title before the text.
     The bottom line shrinks until the toast hides. A click removes it (resources/js/flash/dismiss.js).
 --}}
+@use('App\FlashType')
 @props(['type', 'message'])
 
 @php
@@ -11,15 +12,15 @@
 @endphp
 
 <div
-    role="{{ $type === 'error' ? 'alert' : 'status' }}"
+    role="{{ $type === FlashType::Error ? 'alert' : 'status' }}"
     data-flash-toast
     @class([
         'pointer-events-auto relative flex cursor-pointer items-center gap-3 overflow-hidden rounded-lg border px-4 py-3.5 text-[15px] shadow-[0_8px_24px_rgb(0_0_0/0.12)]',
         'animate-flash-toast motion-reduce:animate-flash-toast-fade',
-        'border-green-700 bg-green-50 text-green-900' => $type === 'success',
-        'border-red-700 bg-red-50 text-red-900' => $type === 'error',
-        'border-amber-700 bg-amber-50 text-amber-900' => $type === 'warning',
-        'border-blue-600 bg-blue-50 text-blue-800' => $type === 'info',
+        'border-green-700 bg-green-50 text-green-900' => $type === FlashType::Success,
+        'border-red-700 bg-red-50 text-red-900' => $type === FlashType::Error,
+        'border-amber-700 bg-amber-50 text-amber-900' => $type === FlashType::Warning,
+        'border-blue-600 bg-blue-50 text-blue-800' => $type === FlashType::Info,
     ])
 >
     <svg
@@ -32,20 +33,20 @@
         stroke-linejoin="round"
         @class([
             'size-5.5 flex-none',
-            'text-green-700' => $type === 'success',
-            'text-red-700' => $type === 'error',
-            'text-amber-700' => $type === 'warning',
-            'text-blue-600' => $type === 'info',
+            'text-green-700' => $type === FlashType::Success,
+            'text-red-700' => $type === FlashType::Error,
+            'text-amber-700' => $type === FlashType::Warning,
+            'text-blue-600' => $type === FlashType::Info,
         ])
     >
         @switch($type)
-            @case('success')
+            @case(FlashType::Success)
                 <circle cx="12" cy="12" r="9"></circle><path d="M8 12.5l2.5 2.5L16 9.5"></path>
                 @break
-            @case('error')
+            @case(FlashType::Error)
                 <circle cx="12" cy="12" r="9"></circle><path d="M9 9l6 6M15 9l-6 6"></path>
                 @break
-            @case('warning')
+            @case(FlashType::Warning)
                 <path d="M12 3.5L2.5 20h19L12 3.5z"></path><path d="M12 10v4.5M12 17.5v.01"></path>
                 @break
             @default
@@ -78,10 +79,10 @@
         aria-hidden="true"
         @class([
             'absolute inset-x-0 bottom-0 h-1 origin-left animate-flash-toast-timer',
-            'bg-green-700' => $type === 'success',
-            'bg-red-700' => $type === 'error',
-            'bg-amber-700' => $type === 'warning',
-            'bg-blue-600' => $type === 'info',
+            'bg-green-700' => $type === FlashType::Success,
+            'bg-red-700' => $type === FlashType::Error,
+            'bg-amber-700' => $type === FlashType::Warning,
+            'bg-blue-600' => $type === FlashType::Info,
         ])
     ></span>
 </div>

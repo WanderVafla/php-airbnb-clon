@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\FlashType;
 use App\Models\Address;
 use App\Models\Apartment;
 use Illuminate\Http\RedirectResponse;
@@ -83,7 +84,9 @@ class ApartmentController extends Controller
 
             throw $exception;
         }
-        return redirect()->route('apartments.show', $apartment)->with('success', "Apartment created");
+
+        return redirect()->route('apartments.show', $apartment)
+            ->with(FlashType::Success->value, 'Apartment created.');
     }
 
     /**
