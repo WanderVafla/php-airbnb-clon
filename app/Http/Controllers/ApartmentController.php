@@ -5,12 +5,15 @@ namespace App\Http\Controllers;
 use App\FlashType;
 use App\Models\Address;
 use App\Models\Apartment;
+use App\PhotoStorageError;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use RuntimeException;
 use Throwable;
 
 class ApartmentController extends Controller
@@ -60,6 +63,17 @@ class ApartmentController extends Controller
         ]);
 
         $photosDisk = Apartment::photosDisk();
+        $freeBytes = disk_free_space(Storage::disk($photosDisk)->path(''));
+        $minFreeBytes = config('apartments.photos.min_free_space_mb') * 1024 * 1024;
+
+        if ($freeBytes !== false && $freeBytes < $minFreeBytes) {
+            Log::error(PhotoStorageError::NotEnoughDiskSpace->message(), [
+                'disk' => $photosDisk,
+                'free_bytes' => $freeBytes,
+            ]);
+
+            return back()->withInput()->with(FlashType::Error->value, __('apartments.errors.server'));
+        }
 
         /** @var list<string> $storedPhotoPaths */
         $storedPhotoPaths = [];
@@ -82,6 +96,11 @@ class ApartmentController extends Controller
 
                 foreach ($request->file('photos', []) as $photo) {
                     $path = $photo->store($apartment->photosDirectory(), $photosDisk);
+
+                    if ($path === false) {
+                        throw new RuntimeException(PhotoStorageError::PhotoNotStored->message($apartment->id));
+                    }
+
                     $storedPhotoPaths[] = $path;
 
                     $apartment->images()->create(['path' => $path]);

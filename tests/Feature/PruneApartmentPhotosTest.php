@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Apartment;
+use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 
@@ -57,4 +58,17 @@ test('the dry run lists the orphan folder without deleting it', function () {
         ->assertSuccessful();
 
     $disk->assertExists('apartments/999/photo.jpg');
+});
+
+test('it reports a folder it cannot delete and fails', function () {
+    $disk = Mockery::mock(Filesystem::class);
+    $disk->shouldReceive('directories')->with('apartments')->andReturn(['apartments/999']);
+    $disk->shouldReceive('allFiles')->with('apartments/999')->andReturn([]);
+    $disk->shouldReceive('deleteDirectory')->with('apartments/999')->once()->andReturn(false);
+    Storage::shouldReceive('disk')->with(Apartment::photosDisk())->andReturn($disk);
+
+    $this->artisan('apartments:prune-photos')
+        ->expectsOutput('Failed to delete: apartments/999')
+        ->doesntExpectOutput('Deleted: apartments/999')
+        ->assertFailed();
 });

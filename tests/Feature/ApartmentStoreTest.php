@@ -78,6 +78,23 @@ test('a failed save deletes the photos already stored and keeps nothing in the d
     $this->assertDatabaseCount(Image::class, 0);
 });
 
+test('the form is refused with an error message when the photos disk is almost full', function () {
+    Storage::fake(Apartment::photosDisk());
+    config(['apartments.photos.min_free_space_mb' => PHP_INT_MAX]);
+    $owner = User::factory()->create();
+
+    $this->actingAs($owner)
+        ->from(route('apartments.create'))
+        ->post(route('apartments.store'), validApartmentPayload())
+        ->assertRedirect(route('apartments.create'))
+        ->assertSessionHas('error', 'Something went wrong on our side. Please try again later.')
+        ->assertSessionHasInput('title', 'Bright studio near the lake');
+
+    expect(Storage::disk(Apartment::photosDisk())->allFiles())->toBeEmpty();
+    $this->assertDatabaseCount(Apartment::class, 0);
+    $this->assertDatabaseCount(Address::class, 0);
+});
+
 test('an apartment cannot be created without a photo', function () {
     Storage::fake(Apartment::photosDisk());
     $owner = User::factory()->create();

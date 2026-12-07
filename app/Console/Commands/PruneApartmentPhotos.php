@@ -22,6 +22,8 @@ class PruneApartmentPhotos extends Command
         $orphanDirectories = collect($disk->directories(config('apartments.photos.directory')))
             ->filter(fn (string $directory): bool => $this->isOrphan($disk, $directory));
 
+        $failedDeletions = 0;
+
         foreach ($orphanDirectories as $directory) {
             if ($this->option('dry-run')) {
                 $this->line("Would delete: {$directory}");
@@ -29,13 +31,19 @@ class PruneApartmentPhotos extends Command
                 continue;
             }
 
-            $disk->deleteDirectory($directory);
+            if (! $disk->deleteDirectory($directory)) {
+                $this->error("Failed to delete: {$directory}");
+                $failedDeletions++;
+
+                continue;
+            }
+
             $this->line("Deleted: {$directory}");
         }
 
         $this->info("{$orphanDirectories->count()} orphan folder(s) found.");
 
-        return self::SUCCESS;
+        return $failedDeletions === 0 ? self::SUCCESS : self::FAILURE;
     }
 
     /**
