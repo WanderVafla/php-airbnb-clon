@@ -8,6 +8,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\View\View;
 use Throwable;
 
 class ApartmentController extends Controller
@@ -88,9 +89,10 @@ class ApartmentController extends Controller
     /**
      * Display the specified resource.
      */
-    public function show(Apartment $apartment)
+    public function show(Apartment $apartment): View
     {
-        //
+        // Placeholder for issue #7: the view only shows "Demo" for now.
+        return view('apartments.show', ['apartment' => $apartment]);
     }
 
     /**
