@@ -56,6 +56,20 @@ class Booking extends Model
     }
 
     /**
+     * Keep the bookings that are not cancelled and not over yet (end_date after today),
+     * the first arrival first. The booking in progress today is included.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function upcoming(Builder $query): void
+    {
+        $query->whereNot('status', BookingStatus::Cancelled)
+            ->whereDate('end_date', '>', today())
+            ->orderBy('start_date');
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>

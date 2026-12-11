@@ -110,6 +110,17 @@ class Apartment extends Model
     }
 
     /**
+     * Get the bookings that are not cancelled and not over yet, the first arrival first
+     * (see Booking::upcoming). They are the booked dates shown to the users.
+     *
+     * @return HasMany<Booking, $this>
+     */
+    public function upcomingBookings(): HasMany
+    {
+        return $this->hasMany(Booking::class)->upcoming();
+    }
+
+    /**
      * Get the booking that covers today, if any (see Booking::coveringToday).
      * If several do, the one that ends last is taken.
      *

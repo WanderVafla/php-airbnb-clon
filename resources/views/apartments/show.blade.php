@@ -150,6 +150,8 @@
                     </button>
                     <span class="text-[13px] text-stone-600">You won't be charged yet. Log in required.</span>
                 </form>
+
+                <x-bookings.booked-dates :bookings="$apartment->upcomingBookings" class="border-t border-stone-300 pt-4" />
             </aside>
         </div>
     </div>
