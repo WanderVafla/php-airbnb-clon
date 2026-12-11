@@ -10,7 +10,7 @@ Route::middleware('auth')->group(function () {
         ->except(['index', 'show']);
 
     Route::resource('apartments.bookings', BookingController::class)
-        ->only(['create']);
+        ->only(['create', 'store']);
 });
 
 // Public: everyone can see the list and the details

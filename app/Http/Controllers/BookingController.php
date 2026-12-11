@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\BookingStatus;
 use App\Bookings\AvailabilityCalendar;
 use App\FlashType;
+use App\Http\Requests\StoreBookingRequest;
 use App\Models\Apartment;
 use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
@@ -26,7 +28,7 @@ class BookingController extends Controller
      * 1. no check-in: the days are radios "start_date"; past and booked nights are disabled;
      * 2. check-in chosen: the days are radios "end_date"; only the days up to the next
      *    booking (or the max stay) are enabled;
-     * 3. both chosen: the number of nights and the total.
+     * 3. both chosen: the total and the POST form that creates the booking.
      * The dates come from ?start_date=…&end_date=…&month=Y-m, or from the old input after a
      * refused booking. A date the calendar would not offer (booked, past, not a date) is dropped.
      * The owner cannot book their own apartment: they go back to the apartment page with an error.
@@ -84,6 +86,40 @@ class BookingController extends Controller
                 ? null
                 : (string) BigDecimal::of($apartment->price_per_night)->multipliedBy($nights)->toScale(2),
         ]);
+    }
+
+    /**
+     * Create a booking of the apartment for the chosen dates (issue #8).
+     *
+     * Rules:
+     * - the dates, the stay length and the total price are checked by StoreBookingRequest;
+     * - the owner cannot book their own apartment: back to the apartment page with an error.
+     * The new booking is "pending"; total_price is computed by a database trigger.
+     */
+    public function store(StoreBookingRequest $request, Apartment $apartment): RedirectResponse
+    {
+        if ($apartment->isOwnedBy($request->user())) {
+            return redirect()
+                ->route('apartments.show', $apartment)
+                ->with(FlashType::Error->value, __('bookings.errors.own_apartment'));
+        }
+
+        $startDate = $request->startDate();
+        $endDate = $request->endDate();
+
+        $apartment->bookings()->create([
+            'user_id' => $request->user()->id,
+            'status' => BookingStatus::Pending,
+            'start_date' => $startDate,
+            'end_date' => $endDate,
+        ]);
+
+        return redirect()
+            ->route('apartments.show', $apartment)
+            ->with(FlashType::Success->value, __('bookings.created', [
+                'start' => $startDate->format('j M Y'),
+                'end' => $endDate->format('j M Y'),
+            ]));
     }
 
     /**

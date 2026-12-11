@@ -95,6 +95,16 @@
                         </div>
                     </dl>
 
+                    {{-- A separate POST form, so the CSRF token never goes into the URL of the GET form above. --}}
+                    <form method="POST" action="{{ route('apartments.bookings.store', $apartment) }}" class="flex flex-wrap items-center gap-3">
+                        @csrf
+                        <input type="hidden" name="start_date" value="{{ $startDate->toDateString() }}">
+                        <input type="hidden" name="end_date" value="{{ $endDate->toDateString() }}">
+                        <button type="submit" class="min-h-12 cursor-pointer rounded-md bg-blue-600 px-6 font-semibold text-white hover:bg-blue-700">
+                            Confirm booking
+                        </button>
+                        <a href="{{ route('apartments.show', $apartment) }}" class="text-[15px] text-blue-600 underline hover:text-blue-700">Cancel</a>
+                    </form>
                 @else
                     <p class="border-t border-stone-300 pt-4 text-sm text-stone-600">Choose your dates to see the total.</p>
                 @endif
