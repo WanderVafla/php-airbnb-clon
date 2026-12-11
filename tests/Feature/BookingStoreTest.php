@@ -64,6 +64,77 @@ test('the owner cannot book their own apartment', function () {
     expect(Booking::count())->toBe(0);
 });
 
+test('dates that share a night with an active booking are refused', function (BookingStatus $status, int $start, int $end) {
+    $apartment = Apartment::factory()->create();
+    Booking::factory()->for($apartment)->create([
+        'status' => $status,
+        'start_date' => daysFromToday(10),
+        'end_date' => daysFromToday(15),
+    ]);
+    $bookingPage = route('apartments.bookings.create', $apartment);
+
+    $this->actingAs(User::factory()->create())
+        ->from($bookingPage)
+        ->post(route('apartments.bookings.store', $apartment), [
+            'start_date' => daysFromToday($start),
+            'end_date' => daysFromToday($end),
+        ])
+        ->assertRedirect($bookingPage)
+        ->assertSessionHasErrors(['start_date' => __('bookings.errors.unavailable', [
+            'start' => today()->addDays(10)->format('j M Y'),
+            'end' => today()->addDays(15)->format('j M Y'),
+        ])]);
+
+    expect(Booking::count())->toBe(1);
+})->with([
+    'pending, same dates' => [BookingStatus::Pending, 10, 15],
+    'confirmed, inside' => [BookingStatus::Confirmed, 11, 13],
+    'confirmed, covers it' => [BookingStatus::Confirmed, 8, 17],
+    'confirmed, ends inside' => [BookingStatus::Confirmed, 8, 11],
+    'confirmed, starts inside' => [BookingStatus::Confirmed, 14, 17],
+]);
+
+test('dates that share no night with an active booking are accepted', function (BookingStatus $status, int $start, int $end) {
+    $apartment = Apartment::factory()->create();
+    Booking::factory()->for($apartment)->create([
+        'status' => $status,
+        'start_date' => daysFromToday(10),
+        'end_date' => daysFromToday(15),
+    ]);
+
+    $this->actingAs(User::factory()->create())
+        ->post(route('apartments.bookings.store', $apartment), [
+            'start_date' => daysFromToday($start),
+            'end_date' => daysFromToday($end),
+        ])
+        ->assertRedirect(route('apartments.show', $apartment))
+        ->assertSessionHasNoErrors();
+
+    expect(Booking::count())->toBe(2);
+})->with([
+    'leaves on the arrival day' => [BookingStatus::Confirmed, 7, 10],
+    'arrives on the departure day' => [BookingStatus::Confirmed, 15, 18],
+    'overlaps a cancelled booking' => [BookingStatus::Cancelled, 11, 13],
+]);
+
+test('a booking of another apartment does not block the dates', function () {
+    $apartment = Apartment::factory()->create();
+    Booking::factory()->create([
+        'status' => BookingStatus::Confirmed,
+        'start_date' => daysFromToday(10),
+        'end_date' => daysFromToday(15),
+    ]);
+
+    $this->actingAs(User::factory()->create())
+        ->post(route('apartments.bookings.store', $apartment), [
+            'start_date' => daysFromToday(10),
+            'end_date' => daysFromToday(15),
+        ])
+        ->assertSessionHasNoErrors();
+
+    expect($apartment->bookings()->count())->toBe(1);
+});
+
 test('invalid dates are refused', function (array $dates, string $field) {
     $apartment = Apartment::factory()->create(['price_per_night' => 100]);
 
@@ -95,6 +166,26 @@ test('a stay whose total does not fit in the database is refused', function () {
         ->assertSessionHasErrors(['end_date' => 'The total price of this stay is too high. Choose fewer nights.']);
 
     expect(Booking::count())->toBe(0);
+});
+
+test('dates refused because they are taken show the error and a fresh calendar', function () {
+    $apartment = Apartment::factory()->create();
+    Booking::factory()->for($apartment)->create([
+        'status' => BookingStatus::Confirmed,
+        'start_date' => daysFromToday(10),
+        'end_date' => daysFromToday(15),
+    ]);
+    $bookingPage = route('apartments.bookings.create', $apartment);
+
+    $this->actingAs(User::factory()->create())
+        ->from($bookingPage)
+        ->followingRedirects()
+        ->post(route('apartments.bookings.store', $apartment), [
+            'start_date' => daysFromToday(12),
+            'end_date' => daysFromToday(14),
+        ])
+        ->assertOk()
+        ->assertSee(['No booking was created.', 'This apartment is already booked from', 'Choose your check-in day']);
 });
 
 test('dates refused for another reason stay chosen', function () {

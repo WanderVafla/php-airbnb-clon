@@ -7,11 +7,13 @@ use App\Bookings\AvailabilityCalendar;
 use App\FlashType;
 use App\Http\Requests\StoreBookingRequest;
 use App\Models\Apartment;
+use App\Models\Booking;
 use Brick\Math\BigDecimal;
 use Carbon\CarbonImmutable;
 use Carbon\Exceptions\InvalidFormatException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 
 class BookingController extends Controller
@@ -93,7 +95,11 @@ class BookingController extends Controller
      *
      * Rules:
      * - the dates, the stay length and the total price are checked by StoreBookingRequest;
-     * - the owner cannot book their own apartment: back to the apartment page with an error.
+     * - the owner cannot book their own apartment: back to the apartment page with an error;
+     * - the dates cannot share a night with a booking that is not cancelled (no double booking):
+     *   back to the booking form with the dates of that booking.
+     * The apartment row is locked while checking and inserting, so two people sending
+     * the same dates at the same time cannot both get the booking.
      * The new booking is "pending"; total_price is computed by a database trigger.
      */
     public function store(StoreBookingRequest $request, Apartment $apartment): RedirectResponse
@@ -107,12 +113,34 @@ class BookingController extends Controller
         $startDate = $request->startDate();
         $endDate = $request->endDate();
 
-        $apartment->bookings()->create([
-            'user_id' => $request->user()->id,
-            'status' => BookingStatus::Pending,
-            'start_date' => $startDate,
-            'end_date' => $endDate,
-        ]);
+        $conflictingBooking = DB::transaction(function () use ($request, $apartment, $startDate, $endDate): ?Booking {
+            Apartment::query()->whereKey($apartment->id)->lockForUpdate()->first();
+
+            $conflictingBooking = $apartment->bookings()
+                ->overlapping($startDate, $endDate)
+                ->orderBy('start_date')
+                ->first();
+
+            if ($conflictingBooking === null) {
+                $apartment->bookings()->create([
+                    'user_id' => $request->user()->id,
+                    'status' => BookingStatus::Pending,
+                    'start_date' => $startDate,
+                    'end_date' => $endDate,
+                ]);
+            }
+
+            return $conflictingBooking;
+        });
+
+        if ($conflictingBooking !== null) {
+            return back()
+                ->withInput()
+                ->withErrors(['start_date' => __('bookings.errors.unavailable', [
+                    'start' => $conflictingBooking->start_date->format('j M Y'),
+                    'end' => $conflictingBooking->end_date->format('j M Y'),
+                ])]);
+        }
 
         return redirect()
             ->route('apartments.show', $apartment)
