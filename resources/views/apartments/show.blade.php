@@ -133,23 +133,29 @@
 
             <aside aria-label="Book this apartment" class="flex flex-[1_1_340px] flex-col gap-4 rounded-xl border border-stone-300 bg-white p-6">
                 <div class="text-xl"><strong>{{ $apartment->price_per_night }}</strong> / night</div>
-                {{-- No action yet: the booking is issue #8. --}}
-                <form class="flex flex-col gap-3">
-                    <div class="grid grid-cols-2 gap-3">
-                        <div class="flex flex-col gap-1.5">
-                            <label for="start_date" class="text-sm font-semibold">Check-in</label>
-                            <input id="start_date" type="date" class="min-h-11 rounded-md border border-stone-400 px-2.5">
+                @if ($apartment->isOwnedBy(auth()->user()))
+                    <p class="rounded-md border border-stone-300 bg-stone-50 px-4 py-3 text-sm text-stone-700">
+                        This is your apartment, so you cannot book it.
+                    </p>
+                @else
+                    {{-- No action yet: the booking is issue #8. --}}
+                    <form class="flex flex-col gap-3">
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="flex flex-col gap-1.5">
+                                <label for="start_date" class="text-sm font-semibold">Check-in</label>
+                                <input id="start_date" type="date" class="min-h-11 rounded-md border border-stone-400 px-2.5">
+                            </div>
+                            <div class="flex flex-col gap-1.5">
+                                <label for="end_date" class="text-sm font-semibold">Check-out</label>
+                                <input id="end_date" type="date" class="min-h-11 rounded-md border border-stone-400 px-2.5">
+                            </div>
                         </div>
-                        <div class="flex flex-col gap-1.5">
-                            <label for="end_date" class="text-sm font-semibold">Check-out</label>
-                            <input id="end_date" type="date" class="min-h-11 rounded-md border border-stone-400 px-2.5">
-                        </div>
-                    </div>
-                    <button type="button" class="min-h-12 cursor-pointer rounded-md bg-blue-600 font-semibold text-white hover:bg-blue-700">
-                        Book
-                    </button>
-                    <span class="text-[13px] text-stone-600">You won't be charged yet. Log in required.</span>
-                </form>
+                        <button type="button" class="min-h-12 cursor-pointer rounded-md bg-blue-600 font-semibold text-white hover:bg-blue-700">
+                            Book
+                        </button>
+                        <span class="text-[13px] text-stone-600">You won't be charged yet. Log in required.</span>
+                    </form>
+                @endif
 
                 <x-bookings.booked-dates :bookings="$apartment->upcomingBookings" class="border-t border-stone-300 pt-4" />
             </aside>

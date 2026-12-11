@@ -70,6 +70,14 @@ class Apartment extends Model
     }
 
     /**
+     * Check whether the user owns the apartment. An owner cannot book their own apartment.
+     */
+    public function isOwnedBy(?User $user): bool
+    {
+        return $user !== null && $this->owner()->is($user);
+    }
+
+    /**
      * Get the address of the apartment.
      *
      * @return BelongsTo<Address, $this>
