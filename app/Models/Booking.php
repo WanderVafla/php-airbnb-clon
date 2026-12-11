@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\BookingStatus;
+use Carbon\CarbonInterface;
 use Database\Factories\BookingFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -53,6 +54,34 @@ class Booking extends Model
         $query->whereNot('status', BookingStatus::Cancelled)
             ->whereDate('start_date', '<=', today())
             ->whereDate('end_date', '>', today());
+    }
+
+    /**
+     * Keep the bookings that are not cancelled and not over yet (end_date after today),
+     * the first arrival first. The booking in progress today is included.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function upcoming(Builder $query): void
+    {
+        $query->whereNot('status', BookingStatus::Cancelled)
+            ->whereDate('end_date', '>', today())
+            ->orderBy('start_date');
+    }
+
+    /**
+     * Keep the bookings that are not cancelled and share at least one night with the stay.
+     * end_date is the departure day, so a stay may start on the day another one ends.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function overlapping(Builder $query, CarbonInterface $startDate, CarbonInterface $endDate): void
+    {
+        $query->whereNot('status', BookingStatus::Cancelled)
+            ->whereDate('start_date', '<', $endDate)
+            ->whereDate('end_date', '>', $startDate);
     }
 
     /**

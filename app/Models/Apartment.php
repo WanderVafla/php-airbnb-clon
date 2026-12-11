@@ -70,6 +70,14 @@ class Apartment extends Model
     }
 
     /**
+     * Check whether the user owns the apartment. An owner cannot book their own apartment.
+     */
+    public function isOwnedBy(?User $user): bool
+    {
+        return $user !== null && $this->owner()->is($user);
+    }
+
+    /**
      * Get the address of the apartment.
      *
      * @return BelongsTo<Address, $this>
@@ -107,6 +115,17 @@ class Apartment extends Model
     public function bookings(): HasMany
     {
         return $this->hasMany(Booking::class);
+    }
+
+    /**
+     * Get the bookings that are not cancelled and not over yet, the first arrival first
+     * (see Booking::upcoming). They are the booked dates shown to the users.
+     *
+     * @return HasMany<Booking, $this>
+     */
+    public function upcomingBookings(): HasMany
+    {
+        return $this->hasMany(Booking::class)->upcoming();
     }
 
     /**

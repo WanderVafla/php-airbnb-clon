@@ -142,6 +142,7 @@ class ApartmentController extends Controller
             'owner',
             'images' => fn (HasMany $imageQuery) => $imageQuery->orderBy('id'),
             'currentBooking',
+            'upcomingBookings',
         ]);
 
         return view('apartments.show', ['apartment' => $apartment]);
