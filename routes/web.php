@@ -2,11 +2,15 @@
 
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\ApartmentController;
+use App\Http\Controllers\BookingController;
 
 Route::view('/', 'home')->name('home');
 Route::middleware('auth')->group(function () {
     Route::resource('apartments', ApartmentController::class)
         ->except(['index', 'show']);
+
+    Route::resource('apartments.bookings', BookingController::class)
+        ->only(['create']);
 });
 
 // Public: everyone can see the list and the details

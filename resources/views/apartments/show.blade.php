@@ -138,19 +138,19 @@
                         This is your apartment, so you cannot book it.
                     </p>
                 @else
-                    {{-- No action yet: the booking is issue #8. --}}
-                    <form class="flex flex-col gap-3">
+                    {{-- Opens the booking page with the chosen dates; a guest is asked to log in first, then comes back to it. --}}
+                    <form method="GET" action="{{ route('apartments.bookings.create', $apartment) }}" class="flex flex-col gap-3">
                         <div class="grid grid-cols-2 gap-3">
                             <div class="flex flex-col gap-1.5">
                                 <label for="start_date" class="text-sm font-semibold">Check-in</label>
-                                <input id="start_date" type="date" class="min-h-11 rounded-md border border-stone-400 px-2.5">
+                                <input id="start_date" name="start_date" type="date" class="min-h-11 rounded-md border border-stone-400 px-2.5">
                             </div>
                             <div class="flex flex-col gap-1.5">
                                 <label for="end_date" class="text-sm font-semibold">Check-out</label>
-                                <input id="end_date" type="date" class="min-h-11 rounded-md border border-stone-400 px-2.5">
+                                <input id="end_date" name="end_date" type="date" class="min-h-11 rounded-md border border-stone-400 px-2.5">
                             </div>
                         </div>
-                        <button type="button" class="min-h-12 cursor-pointer rounded-md bg-blue-600 font-semibold text-white hover:bg-blue-700">
+                        <button type="submit" class="min-h-12 cursor-pointer rounded-md bg-blue-600 font-semibold text-white hover:bg-blue-700">
                             Book
                         </button>
                         <span class="text-[13px] text-stone-600">You won't be charged yet. Log in required.</span>

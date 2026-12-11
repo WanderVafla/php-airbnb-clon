@@ -8,7 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-test('the apartment page lists the booked dates that are not cancelled or over', function (string $routeName) {
+test('the apartment and booking pages list the booked dates that are not cancelled or over', function (string $routeName) {
     $apartment = Apartment::factory()->create();
     $guest = User::factory()->create(['first_name' => 'Zoltan']);
     $booked = fn (BookingStatus $status, int $start, int $end) => Booking::factory()->for($apartment)->for($guest)->create([
@@ -30,6 +30,7 @@ test('the apartment page lists the booked dates that are not cancelled or over',
         ->assertDontSee([$dates(30, 33), $dates(-10, -5), 'Zoltan']);
 })->with([
     'apartment page' => ['apartments.show'],
+    'booking page' => ['apartments.bookings.create'],
 ]);
 
 test('an apartment without upcoming bookings says so', function () {
