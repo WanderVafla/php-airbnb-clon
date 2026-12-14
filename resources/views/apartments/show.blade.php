@@ -3,6 +3,7 @@
     The status says "Booked until <departure day>" when a confirmed booking covers today, otherwise "Available now".
     The first photo is shown large; with several photos, the thumbnails and arrows change it.
     The tab title and the breadcrumb are shortened with "…"; the full title is the <h1>.
+    The "Edit apartment" link only shows to the owner and to an admin (ApartmentPolicy::update).
     The "Delete apartment" link only shows to the owner and to an admin (ApartmentPolicy::delete).
     It opens ?show=delete, which shows the confirmation dialog ($isConfirmingDelete, checked in ApartmentController::show).
 --}}
@@ -148,6 +149,13 @@
                         <span class="text-[13px] text-stone-600">You won't be charged yet. Log in required.</span>
                     </div>
                 @endif
+
+                @can('update', $apartment)
+                    <a
+                        href="{{ route('apartments.edit', $apartment) }}"
+                        class="flex min-h-11 items-center justify-center rounded-md border border-stone-300 bg-white px-4 font-medium text-stone-900 hover:bg-stone-50"
+                    >Edit apartment</a>
+                @endcan
 
                 @can('delete', $apartment)
                     <a
