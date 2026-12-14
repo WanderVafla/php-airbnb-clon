@@ -155,21 +155,40 @@
                 max {{ $photoRules['max_size_kb'] / 1024 }} MB each, up to {{ $photoRules['max_files'] }} files.
             </span>
 
-            {{-- Filled by resources/js/apartments/photo-list.js; stays hidden without JavaScript. --}}
+            {{--
+                Filled by resources/js/apartments/photo-list.js; stays hidden without JavaScript.
+                A click on a file removes it from the selection; the trash icon shows while the file is
+                hovered or focused (always on touch screens).
+            --}}
             <div id="photos-list" class="flex flex-col gap-1.5 border-t border-stone-200 pt-3" hidden>
                 <span id="photos-list-title" class="text-sm font-semibold">
                     Added files (<span data-photos-count>0</span>)
                 </span>
+                <span class="text-[13px] text-stone-600">Click a file to remove it.</span>
                 <ul aria-labelledby="photos-list-title" class="flex flex-col gap-1.5" data-photos-items></ul>
             </div>
 
             <template id="photos-item-template">
-                <li class="flex items-center justify-between gap-3 rounded-md border border-stone-300 bg-white px-3 py-2.5 text-sm">
-                    <span class="inline-flex min-w-0 items-center gap-3">
-                        <img data-photo-preview alt="" class="h-15 w-20 flex-none rounded bg-stone-200 object-cover">
-                        <span data-photo-name class="truncate"></span>
-                    </span>
-                    <span data-photo-size class="flex-none text-[13px] text-stone-600"></span>
+                <li>
+                    <button
+                        type="button"
+                        data-photo-remove
+                        class="group flex w-full cursor-pointer items-center justify-between gap-3 rounded-md border border-stone-300 bg-white px-3 py-2.5 text-left text-sm hover:border-red-700 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-blue-600"
+                    >
+                        <span class="inline-flex min-w-0 items-center gap-3">
+                            <img data-photo-preview alt="" class="h-15 w-20 flex-none rounded bg-stone-200 object-cover">
+                            <span data-photo-name class="truncate"></span>
+                        </span>
+                        <span class="inline-flex flex-none items-center gap-3">
+                            <span data-photo-size class="text-[13px] text-stone-600"></span>
+                            <span
+                                aria-hidden="true"
+                                class="flex size-8 items-center justify-center rounded-full bg-red-700 text-white transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover:opacity-100 pointer-fine:group-focus-visible:opacity-100"
+                            >
+                                <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"></path><path d="M8 6V4h8v2"></path><path d="M19 6l-1 14H6L5 6"></path><path d="M10 11v6"></path><path d="M14 11v6"></path></svg>
+                            </span>
+                        </span>
+                    </button>
                 </li>
             </template>
         </div>

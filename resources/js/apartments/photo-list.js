@@ -1,6 +1,7 @@
 /**
  * Lists the files chosen in the photos input of the apartment form,
  * with a preview, the file name and its size, before the form is sent.
+ * A click on a file removes it from the selection: the input gets a new FileList without it.
  * The form still works without this script: the browser then only shows "3 files".
  */
 
@@ -13,7 +14,43 @@ if (input && list && itemTemplate) {
     const count = list.querySelector('[data-photos-count]');
     let previewUrls = [];
 
-    input.addEventListener('change', () => {
+    input.addEventListener('change', () => render());
+
+    items.addEventListener('click', (event) => {
+        const removeButton = event.target.closest('[data-photo-remove]');
+
+        if (!removeButton) {
+            return;
+        }
+
+        const buttons = Array.from(items.querySelectorAll('[data-photo-remove]'));
+        removeFile(buttons.indexOf(removeButton));
+    });
+
+    /**
+     * Remove the file at this position from the input, then show the list again.
+     * The focus moves to the next file (or the previous one, or the input when the list is empty),
+     * so a keyboard user does not lose their place.
+     */
+    function removeFile(index) {
+        const remainingFiles = new DataTransfer();
+
+        Array.from(input.files)
+            .filter((file, position) => position !== index)
+            .forEach((file) => remainingFiles.items.add(file));
+
+        input.files = remainingFiles.files;
+        render();
+
+        const buttons = items.querySelectorAll('[data-photo-remove]');
+        const nextButton = buttons[Math.min(index, buttons.length - 1)];
+        (nextButton ?? input).focus();
+    }
+
+    /**
+     * Show one list item per file of the input.
+     */
+    function render() {
         previewUrls.forEach((url) => URL.revokeObjectURL(url));
         previewUrls = [];
 
@@ -21,10 +58,10 @@ if (input && list && itemTemplate) {
         items.replaceChildren(...files.map((file) => createItem(file)));
         count.textContent = String(files.length);
         list.hidden = files.length === 0;
-    });
+    }
 
     /**
-     * Build one list item from the template. Text goes through textContent,
+     * Build one list item from the template. Text goes through textContent and attributes,
      * so a file name can never inject HTML.
      */
     function createItem(file) {
@@ -35,6 +72,7 @@ if (input && list && itemTemplate) {
         item.querySelector('[data-photo-preview]').src = previewUrl;
         item.querySelector('[data-photo-name]').textContent = file.name;
         item.querySelector('[data-photo-size]').textContent = formatSize(file.size);
+        item.querySelector('[data-photo-remove]').setAttribute('aria-label', `Remove ${file.name}`);
 
         return item;
     }
