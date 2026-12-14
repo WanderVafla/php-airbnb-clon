@@ -10,6 +10,8 @@ return [
 
     'created' => 'Apartment created.',
 
+    'updated' => 'Apartment updated.',
+
     'deleted' => 'Apartment deleted.',
 
     'errors' => [
@@ -20,6 +22,8 @@ return [
     'validation' => [
         // Name of one photo in validation messages: "The photo #2 field must be an image."
         'photo_attribute' => 'photo #:position',
+        'photos_min' => 'The apartment must keep at least one photo.',
+        'photos_max' => 'The apartment can have at most :max photos.',
     ],
 
 ];

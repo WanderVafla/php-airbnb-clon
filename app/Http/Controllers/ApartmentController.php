@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
@@ -73,24 +74,17 @@ class ApartmentController extends Controller
     {
         $data = $request->validated();
 
-        $photosDisk = Apartment::photosDisk();
-        $freeBytes = disk_free_space(Storage::disk($photosDisk)->path(''));
-        $minFreeBytes = config('apartments.photos.min_free_space_mb') * 1024 * 1024;
-
-        if ($freeBytes !== false && $freeBytes < $minFreeBytes) {
-            Log::error(PhotoStorageError::NotEnoughDiskSpace->message(), [
-                'disk' => $photosDisk,
-                'free_bytes' => $freeBytes,
-            ]);
-
+        if (! $this->hasEnoughPhotoSpace()) {
             return back()->withInput()->with(FlashType::Error->value, __('apartments.errors.server'));
         }
+
+        $photosDisk = Apartment::photosDisk();
 
         /** @var list<string> $storedPhotoPaths */
         $storedPhotoPaths = [];
 
         try {
-            $apartment = DB::transaction(function () use ($request, $data, $photosDisk, &$storedPhotoPaths): Apartment {
+            $apartment = DB::transaction(function () use ($request, $data, &$storedPhotoPaths): Apartment {
                 $address = Address::create([
                     'street' => $data['street'],
                     'postal_code' => $data['postal_code'],
@@ -105,17 +99,7 @@ class ApartmentController extends Controller
                     'price_per_night' => $data['price_per_night'],
                 ]);
 
-                foreach ($request->file('photos', []) as $photo) {
-                    $path = $photo->store($apartment->photosDirectory(), $photosDisk);
-
-                    if ($path === false) {
-                        throw new RuntimeException(PhotoStorageError::PhotoNotStored->message($apartment->id));
-                    }
-
-                    $storedPhotoPaths[] = $path;
-
-                    $apartment->images()->create(['path' => $path]);
-                }
+                $this->storePhotos($apartment, $request->file('photos', []), $storedPhotoPaths);
 
                 return $apartment;
             });
@@ -182,10 +166,62 @@ class ApartmentController extends Controller
 
     /**
      * Update the specified resource in storage.
+     *
+     * Only the owner or an admin may save (ApartmentPolicy::update, in StoreApartmentRequest::authorize),
+     * anyone else gets 403. The owner stays the same when an admin edits.
+     * The fields and the address are updated in place. The new photos are added to the current ones,
+     * and the photos in deleted_photos (images of this apartment only) are deleted; the apartment keeps
+     * between one photo and the maximum (StoreApartmentRequest::after).
+     * The files of the deleted photos are deleted after the commit, so a failed save never loses a photo;
+     * the new files of a failed save are deleted.
      */
-    public function update(Request $request, Apartment $apartment)
+    public function update(StoreApartmentRequest $request, Apartment $apartment): RedirectResponse
     {
-        //
+        $data = $request->validated();
+        $newPhotos = $request->file('photos', []);
+
+        if ($newPhotos !== [] && ! $this->hasEnoughPhotoSpace()) {
+            return back()->withInput()->with(FlashType::Error->value, __('apartments.errors.server'));
+        }
+
+        $photosDisk = Apartment::photosDisk();
+
+        /** @var list<string> $storedPhotoPaths */
+        $storedPhotoPaths = [];
+
+        try {
+            $deletedPhotoPaths = DB::transaction(function () use ($request, $data, $apartment, $newPhotos, &$storedPhotoPaths): array {
+                $apartment->address->update([
+                    'street' => $data['street'],
+                    'postal_code' => $data['postal_code'],
+                    'city' => $data['city'],
+                ]);
+
+                $apartment->update([
+                    'title' => $data['title'],
+                    'description' => $data['description'] ?? null,
+                    'rooms' => $data['rooms'],
+                    'price_per_night' => $data['price_per_night'],
+                ]);
+
+                $deletedImages = $apartment->images()->whereKey($request->deletedPhotoIds())->get();
+                $apartment->images()->whereKey($deletedImages->modelKeys())->delete();
+
+                $this->storePhotos($apartment, $newPhotos, $storedPhotoPaths);
+
+                return $deletedImages->pluck('path')->all();
+            });
+        } catch (Throwable $exception) {
+            // The rollback removes the rows but not the files, so delete them here.
+            Storage::disk($photosDisk)->delete($storedPhotoPaths);
+
+            throw $exception;
+        }
+
+        Storage::disk($photosDisk)->delete($deletedPhotoPaths);
+
+        return redirect()->route('apartments.show', $apartment)
+            ->with(FlashType::Success->value, __('apartments.updated'));
     }
 
     /**
@@ -220,5 +256,51 @@ class ApartmentController extends Controller
 
         return redirect()->route('apartments.index')
             ->with(FlashType::Success->value, __('apartments.deleted'));
+    }
+
+    /**
+     * Whether the photos disk has enough free space for new photos (apartments.photos.min_free_space_mb).
+     * When it has not, the error is logged for the team; the user only sees a generic message.
+     */
+    private function hasEnoughPhotoSpace(): bool
+    {
+        $photosDisk = Apartment::photosDisk();
+        $freeBytes = disk_free_space(Storage::disk($photosDisk)->path(''));
+        $minFreeBytes = config('apartments.photos.min_free_space_mb') * 1024 * 1024;
+
+        if ($freeBytes !== false && $freeBytes < $minFreeBytes) {
+            Log::error(PhotoStorageError::NotEnoughDiskSpace->message(), [
+                'disk' => $photosDisk,
+                'free_bytes' => $freeBytes,
+            ]);
+
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
+     * Store the photos in the apartment's folder and create their images.
+     * Each stored path is added to $storedPhotoPaths, so the caller can delete the files if the save fails.
+     *
+     * @param  array<int, UploadedFile>  $photos
+     * @param  list<string>  $storedPhotoPaths
+     *
+     * @throws RuntimeException when a file cannot be stored
+     */
+    private function storePhotos(Apartment $apartment, array $photos, array &$storedPhotoPaths): void
+    {
+        foreach ($photos as $photo) {
+            $path = $photo->store($apartment->photosDirectory(), Apartment::photosDisk());
+
+            if ($path === false) {
+                throw new RuntimeException(PhotoStorageError::PhotoNotStored->message($apartment->id));
+            }
+
+            $storedPhotoPaths[] = $path;
+
+            $apartment->images()->create(['path' => $path]);
+        }
     }
 }
