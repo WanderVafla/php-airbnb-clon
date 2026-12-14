@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\BookingStatus;
 use App\Bookings\AvailabilityCalendar;
+use App\Exceptions\BookingNotCancellable;
 use App\FlashType;
 use App\Http\Requests\StoreBookingRequest;
 use App\Models\Apartment;
@@ -148,6 +149,33 @@ class BookingController extends Controller
                 'start' => $startDate->format('j M Y'),
                 'end' => $endDate->format('j M Y'),
             ]));
+    }
+
+    /**
+     * Cancel a booking of the signed-in user (issue #9).
+     *
+     * Rules:
+     * - only the user who made the booking can cancel it: anyone else gets a 403;
+     * - Booking::cancel() refuses a booking that is cancelled or confirmed (accepted by the owner):
+     *   back to the apartment page with the reason as an error;
+     * - otherwise the status becomes "cancelled" and the dates are free again.
+     */
+    public function cancel(Request $request, Booking $booking): RedirectResponse
+    {
+        abort_unless($booking->user()->is($request->user()), 403);
+
+        $apartmentPage = redirect()->route('apartments.show', $booking->apartment_id);
+
+        try {
+            $booking->cancel();
+        } catch (BookingNotCancellable $exception) {
+            return $apartmentPage->with(FlashType::Error->value, $exception->getMessage());
+        }
+
+        return $apartmentPage->with(FlashType::Success->value, __('bookings.cancelled', [
+            'start' => $booking->start_date->format('j M Y'),
+            'end' => $booking->end_date->format('j M Y'),
+        ]));
     }
 
     /**

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\BookingStatus;
+use App\Exceptions\BookingNotCancellable;
 use Carbon\CarbonInterface;
 use Database\Factories\BookingFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -40,6 +41,32 @@ class Booking extends Model
     public function apartment(): BelongsTo
     {
         return $this->belongsTo(Apartment::class);
+    }
+
+    /**
+     * The current status of the booking (pending, confirmed or cancelled).
+     */
+    public function currentStatus(): BookingStatus
+    {
+        return $this->status;
+    }
+
+    /**
+     * Cancel the booking: its status becomes "cancelled", the row stays in the database,
+     * and the dates are free again (upcoming() and overlapping() ignore cancelled bookings).
+     *
+     * @throws BookingNotCancellable when the booking is already cancelled or confirmed: only a booking
+     *                               the owner has not accepted yet can be cancelled, whatever its dates.
+     */
+    public function cancel(): void
+    {
+        match ($this->currentStatus()) {
+            BookingStatus::Cancelled => throw BookingNotCancellable::alreadyCancelled(),
+            BookingStatus::Confirmed => throw BookingNotCancellable::confirmed(),
+            BookingStatus::Pending => null,
+        };
+
+        $this->update(['status' => BookingStatus::Cancelled]);
     }
 
     /**

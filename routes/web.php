@@ -11,6 +11,9 @@ Route::middleware('auth')->group(function () {
 
     Route::resource('apartments.bookings', BookingController::class)
         ->only(['create', 'store']);
+
+    Route::patch('bookings/{booking}/cancel', [BookingController::class, 'cancel'])
+        ->name('bookings.cancel');
 });
 
 // Public: everyone can see the list and the details
