@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\BookingStatus;
 use App\Bookings\AvailabilityCalendar;
+use App\Exceptions\BookingNotCancellable;
 use App\FlashType;
 use App\Http\Requests\StoreBookingRequest;
 use App\Models\Apartment;
@@ -27,7 +28,8 @@ class BookingController extends Controller
      * Show the booking calendar of the apartment (issue #8), one month at a time.
      *
      * The page has 3 steps, all with GET forms back to this page:
-     * 1. no check-in: the days are radios "start_date"; past and booked nights are disabled;
+     * 1. no check-in: the days are radios "start_date"; past and booked nights are disabled
+     *    (booked = confirmed, or pending by this user; other users' pending bookings stay hidden);
      * 2. check-in chosen: the days are radios "end_date"; only the days up to the next
      *    booking (or the max stay) are enabled;
      * 3. both chosen: the total and the POST form that creates the booking.
@@ -46,7 +48,7 @@ class BookingController extends Controller
         $apartment->load(['address', 'owner', 'coverImage', 'upcomingBookings']);
 
         $calendar = new AvailabilityCalendar(
-            $apartment->upcomingBookings,
+            $apartment->upcomingBookings->filter->isVisibleTo($request->user()),
             today()->toImmutable(),
             config('bookings.max_nights'),
         );
@@ -96,8 +98,9 @@ class BookingController extends Controller
      * Rules:
      * - the dates, the stay length and the total price are checked by StoreBookingRequest;
      * - the owner cannot book their own apartment: back to the apartment page with an error;
-     * - the dates cannot share a night with a booking that is not cancelled (no double booking):
-     *   back to the booking form with the dates of that booking.
+     * - the dates cannot share a night with a confirmed booking, or with a pending booking of the
+     *   same user: back to the booking form with the dates of that booking. The pending bookings
+     *   of other users are hidden from this user, so they do not block: the owner accepts one request.
      * The apartment row is locked while checking and inserting, so two people sending
      * the same dates at the same time cannot both get the booking.
      * The new booking is "pending"; total_price is computed by a database trigger.
@@ -118,6 +121,7 @@ class BookingController extends Controller
 
             $conflictingBooking = $apartment->bookings()
                 ->overlapping($startDate, $endDate)
+                ->visibleTo($request->user())
                 ->orderBy('start_date')
                 ->first();
 
@@ -148,6 +152,33 @@ class BookingController extends Controller
                 'start' => $startDate->format('j M Y'),
                 'end' => $endDate->format('j M Y'),
             ]));
+    }
+
+    /**
+     * Cancel a booking of the signed-in user (issue #9).
+     *
+     * Rules:
+     * - only the user who made the booking can cancel it: anyone else gets a 403;
+     * - Booking::cancel() refuses a booking that is cancelled or confirmed (accepted by the owner):
+     *   back to the apartment page with the reason as an error;
+     * - otherwise the status becomes "cancelled" and the dates are free again.
+     */
+    public function cancel(Request $request, Booking $booking): RedirectResponse
+    {
+        abort_unless($booking->user()->is($request->user()), 403);
+
+        $apartmentPage = redirect()->route('apartments.show', $booking->apartment_id);
+
+        try {
+            $booking->cancel();
+        } catch (BookingNotCancellable $exception) {
+            return $apartmentPage->with(FlashType::Error->value, $exception->getMessage());
+        }
+
+        return $apartmentPage->with(FlashType::Success->value, __('bookings.cancelled', [
+            'start' => $booking->start_date->format('j M Y'),
+            'end' => $booking->end_date->format('j M Y'),
+        ]));
     }
 
     /**

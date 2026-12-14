@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\BookingStatus;
+use App\Exceptions\BookingNotCancellable;
 use Carbon\CarbonInterface;
 use Database\Factories\BookingFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -43,7 +44,42 @@ class Booking extends Model
     }
 
     /**
-     * Keep the bookings that are not cancelled and cover today.
+     * The current status of the booking (pending, confirmed or cancelled).
+     */
+    public function currentStatus(): BookingStatus
+    {
+        return $this->status;
+    }
+
+    /**
+     * Whether the user can see this booking in the list of booked dates.
+     * The author always sees their own booking; anyone else (or a guest) only sees confirmed ones.
+     */
+    public function isVisibleTo(?User $user): bool
+    {
+        return $this->user_id === $user?->id || $this->currentStatus() === BookingStatus::Confirmed;
+    }
+
+    /**
+     * Cancel the booking: its status becomes "cancelled", the row stays in the database,
+     * and the dates are free again (upcoming() and overlapping() ignore cancelled bookings).
+     *
+     * @throws BookingNotCancellable when the booking is already cancelled or confirmed: only a booking
+     *                               the owner has not accepted yet can be cancelled, whatever its dates.
+     */
+    public function cancel(): void
+    {
+        match ($this->currentStatus()) {
+            BookingStatus::Cancelled => throw BookingNotCancellable::alreadyCancelled(),
+            BookingStatus::Confirmed => throw BookingNotCancellable::confirmed(),
+            BookingStatus::Pending => null,
+        };
+
+        $this->update(['status' => BookingStatus::Cancelled]);
+    }
+
+    /**
+     * Keep the confirmed bookings that cover today: a booking the owner has not accepted yet does not count.
      * end_date is the departure day, so a booking that ends today no longer counts.
      *
      * @param  Builder<self>  $query
@@ -51,7 +87,7 @@ class Booking extends Model
     #[Scope]
     protected function coveringToday(Builder $query): void
     {
-        $query->whereNot('status', BookingStatus::Cancelled)
+        $query->where('status', BookingStatus::Confirmed)
             ->whereDate('start_date', '<=', today())
             ->whereDate('end_date', '>', today());
     }
@@ -68,6 +104,20 @@ class Booking extends Model
         $query->whereNot('status', BookingStatus::Cancelled)
             ->whereDate('end_date', '>', today())
             ->orderBy('start_date');
+    }
+
+    /**
+     * Keep the bookings the user may see (same rule as isVisibleTo): their own bookings and the
+     * confirmed bookings of everyone. The pending bookings of other users stay hidden.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function visibleTo(Builder $query, ?User $user): void
+    {
+        $query->where(fn (Builder $visibleQuery) => $visibleQuery
+            ->where('status', BookingStatus::Confirmed)
+            ->when($user, fn (Builder $ownQuery) => $ownQuery->orWhere('user_id', $user->id)));
     }
 
     /**

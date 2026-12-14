@@ -110,7 +110,7 @@ test('the status says until when the apartment is booked', function () {
         ->assertDontSee('Available now');
 });
 
-test('the status says available when no booking that is not cancelled covers today', function (BookingStatus $status, string $start, string $end) {
+test('the status says available when no confirmed booking covers today', function (BookingStatus $status, string $start, string $end) {
     $apartment = Apartment::factory()->create();
     Booking::factory()->for($apartment)->create([
         'status' => $status,
@@ -124,6 +124,7 @@ test('the status says available when no booking that is not cancelled covers tod
         ->assertDontSee('Booked until');
 })->with([
     'cancelled, covers today' => [BookingStatus::Cancelled, '-1 day', '+2 days'],
+    'pending, not accepted yet' => [BookingStatus::Pending, '-1 day', '+2 days'],
     'ends today' => [BookingStatus::Confirmed, '-3 days', 'today'],
     'starts tomorrow' => [BookingStatus::Confirmed, '+1 day', '+3 days'],
 ]);

@@ -50,6 +50,27 @@ test('the check-in calendar disables the booked nights and keeps the departure d
     }
 });
 
+test('the pending booking of another user is hidden from the calendar, the own one is not', function () {
+    $user = User::factory()->create();
+    $apartment = Apartment::factory()->create();
+    Booking::factory()->for($apartment)->create([
+        'status' => BookingStatus::Pending,
+        'start_date' => dayOfNextMonth(5),
+        'end_date' => dayOfNextMonth(8),
+    ]);
+    Booking::factory()->for($apartment)->for($user)->create([
+        'status' => BookingStatus::Pending,
+        'start_date' => dayOfNextMonth(20),
+        'end_date' => dayOfNextMonth(23),
+    ]);
+
+    $this->actingAs($user)
+        ->get(route('apartments.bookings.create', [$apartment, 'month' => dayOfNextMonth(1)->format('Y-m')]))
+        ->assertOk()
+        ->assertDontSee('value="'.dayOfNextMonth(6)->toDateString().'"  disabled', escape: false)
+        ->assertSee('value="'.dayOfNextMonth(21)->toDateString().'"  disabled', escape: false);
+});
+
 test('a check-in that is booked or in the past is dropped', function (Closure $checkIn) {
     $apartment = apartmentBookedFrom10To15();
 

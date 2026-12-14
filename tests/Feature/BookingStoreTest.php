@@ -64,7 +64,7 @@ test('the owner cannot book their own apartment', function () {
     expect(Booking::count())->toBe(0);
 });
 
-test('dates that share a night with an active booking are refused', function (BookingStatus $status, int $start, int $end) {
+test('dates that share a night with a confirmed booking are refused', function (BookingStatus $status, int $start, int $end) {
     $apartment = Apartment::factory()->create();
     Booking::factory()->for($apartment)->create([
         'status' => $status,
@@ -87,14 +87,14 @@ test('dates that share a night with an active booking are refused', function (Bo
 
     expect(Booking::count())->toBe(1);
 })->with([
-    'pending, same dates' => [BookingStatus::Pending, 10, 15],
+    'confirmed, same dates' => [BookingStatus::Confirmed, 10, 15],
     'confirmed, inside' => [BookingStatus::Confirmed, 11, 13],
     'confirmed, covers it' => [BookingStatus::Confirmed, 8, 17],
     'confirmed, ends inside' => [BookingStatus::Confirmed, 8, 11],
     'confirmed, starts inside' => [BookingStatus::Confirmed, 14, 17],
 ]);
 
-test('dates that share no night with an active booking are accepted', function (BookingStatus $status, int $start, int $end) {
+test('dates that share no night with a booking that blocks them are accepted', function (BookingStatus $status, int $start, int $end) {
     $apartment = Apartment::factory()->create();
     Booking::factory()->for($apartment)->create([
         'status' => $status,
@@ -115,7 +115,27 @@ test('dates that share no night with an active booking are accepted', function (
     'leaves on the arrival day' => [BookingStatus::Confirmed, 7, 10],
     'arrives on the departure day' => [BookingStatus::Confirmed, 15, 18],
     'overlaps a cancelled booking' => [BookingStatus::Cancelled, 11, 13],
+    'overlaps a pending booking of another user' => [BookingStatus::Pending, 11, 13],
 ]);
+
+test('dates that share a night with a pending booking of the same user are refused', function () {
+    $user = User::factory()->create();
+    $apartment = Apartment::factory()->create();
+    Booking::factory()->for($apartment)->for($user)->create([
+        'status' => BookingStatus::Pending,
+        'start_date' => daysFromToday(10),
+        'end_date' => daysFromToday(15),
+    ]);
+
+    $this->actingAs($user)
+        ->post(route('apartments.bookings.store', $apartment), [
+            'start_date' => daysFromToday(12),
+            'end_date' => daysFromToday(14),
+        ])
+        ->assertSessionHasErrors('start_date');
+
+    expect(Booking::count())->toBe(1);
+});
 
 test('a booking of another apartment does not block the dates', function () {
     $apartment = Apartment::factory()->create();
