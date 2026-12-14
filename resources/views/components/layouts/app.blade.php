@@ -30,7 +30,7 @@
                 >
                     <a href="{{ url('/apartments') }}" class="hover:underline">Apartments</a>
                     @auth
-                        <a href="{{ url('/bookings') }}" class="hover:underline">My bookings</a>
+                        <a href="{{ route('bookings.index') }}" class="hover:underline">My bookings</a>
                         <a href="{{ url('/apartments/create') }}" class="hover:underline">+ New apartment</a>
                         <a href="{{ url('/profile') }}" class="hover:underline">Profile</a>
                         @if (auth()->user()->role === \App\UserRole::Admin)

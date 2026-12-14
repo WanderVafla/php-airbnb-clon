@@ -12,6 +12,9 @@ Route::middleware('auth')->group(function () {
     Route::resource('apartments.bookings', BookingController::class)
         ->only(['create', 'store']);
 
+    Route::get('bookings', [BookingController::class, 'index'])
+        ->name('bookings.index');
+
     Route::patch('bookings/{booking}/cancel', [BookingController::class, 'cancel'])
         ->name('bookings.cancel');
 });

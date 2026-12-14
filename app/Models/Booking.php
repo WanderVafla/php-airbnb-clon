@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\BookingListStatus;
 use App\BookingStatus;
 use App\Exceptions\BookingNotCancellable;
 use Carbon\CarbonInterface;
@@ -49,6 +50,32 @@ class Booking extends Model
     public function currentStatus(): BookingStatus
     {
         return $this->status;
+    }
+
+    /**
+     * The status shown on the My bookings page, checked in this order:
+     * - Cancelled: the booking is cancelled;
+     * - Past: the departure day (end_date) is today or before;
+     * - Current: the stay has started (start_date today or before) and is not over;
+     * - otherwise the stay has not started: Pending or Confirmed, the answer of the owner.
+     */
+    public function listStatus(): BookingListStatus
+    {
+        return match (true) {
+            $this->currentStatus() === BookingStatus::Cancelled => BookingListStatus::Cancelled,
+            $this->end_date->lessThanOrEqualTo(today()) => BookingListStatus::Past,
+            $this->start_date->lessThanOrEqualTo(today()) => BookingListStatus::Current,
+            $this->currentStatus() === BookingStatus::Confirmed => BookingListStatus::Confirmed,
+            default => BookingListStatus::Pending,
+        };
+    }
+
+    /**
+     * Whether cancel() accepts the booking: only a booking the owner has not accepted yet (pending).
+     */
+    public function isCancellable(): bool
+    {
+        return $this->currentStatus() === BookingStatus::Pending;
     }
 
     /**
@@ -118,6 +145,28 @@ class Booking extends Model
         $query->where(fn (Builder $visibleQuery) => $visibleQuery
             ->where('status', BookingStatus::Confirmed)
             ->when($user, fn (Builder $ownQuery) => $ownQuery->orWhere('user_id', $user->id)));
+    }
+
+    /**
+     * Sort the bookings in the order of the My bookings page, the groups of listStatus():
+     * current, then future confirmed, then future pending, then past, then cancelled.
+     * Inside a group: the current and future stays by arrival (the next one first),
+     * the past and cancelled ones by arrival from the latest.
+     *
+     * @param  Builder<self>  $query
+     */
+    #[Scope]
+    protected function orderedForList(Builder $query): void
+    {
+        $today = today()->toDateString();
+        $cancelled = BookingStatus::Cancelled->value;
+
+        $query->orderByRaw(
+            'case when status = ? then 5 when end_date <= ? then 4 when start_date <= ? then 1 when status = ? then 2 else 3 end',
+            [$cancelled, $today, $today, BookingStatus::Confirmed->value],
+        )
+            ->orderByRaw('case when status = ? or end_date <= ? then null else start_date end asc nulls last', [$cancelled, $today])
+            ->orderByDesc('start_date');
     }
 
     /**
