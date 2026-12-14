@@ -161,11 +161,23 @@ class ApartmentController extends Controller
     }
 
     /**
-     * Show the form for editing the specified resource.
+     * Show the form for editing the specified resource: the create form, filled with the apartment's data.
+     *
+     * Only the owner or an admin may open it (ApartmentPolicy::update), anyone else gets 403;
+     * a guest is sent to the login page (auth middleware of the route).
+     * The address fills its fields; the images are shown as the current photos, in upload order
+     * (like on the details page). The other fields of the form are columns of the apartment.
      */
-    public function edit(Apartment $apartment)
+    public function edit(Apartment $apartment): View
     {
-        //
+        Gate::authorize('update', $apartment);
+
+        $apartment->load([
+            'address',
+            'images' => fn (HasMany $imageQuery) => $imageQuery->orderBy('id'),
+        ]);
+
+        return view('apartments.edit', ['apartment' => $apartment]);
     }
 
     /**

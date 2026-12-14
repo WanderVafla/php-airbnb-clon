@@ -1,8 +1,13 @@
+{{--
+    Text input with its label and error message.
+    value: the current value (e.g. of the apartment in the edit form); after a validation error, the old input wins.
+--}}
 @props([
     'name',
     'label',
     'type' => 'text',
     'hint' => null,
+    'value' => null,
 ])
 
 @php
@@ -16,7 +21,7 @@
         id="{{ $name }}"
         name="{{ $name }}"
         type="{{ $type }}"
-        @if ($keepsOldValue) value="{{ (string) old($name) }}" @endif
+        @if ($keepsOldValue) value="{{ (string) old($name, $value) }}" @endif
         @if ($hasError) aria-invalid="true" aria-describedby="{{ $name }}-error" @endif
         {{ $attributes->class([
             'rounded-md border px-3 py-2.5 focus:outline-2',
