@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
@@ -134,9 +135,17 @@ class ApartmentController extends Controller
      *
      * The photos are in upload order, so the first one is the cover of the list card.
      * An unknown id returns 404 (route model binding).
+     * ?show=delete opens the delete confirmation dialog: only the owner or an admin
+     * (ApartmentPolicy::delete) may open it, anyone else (a guest too) gets 403.
      */
-    public function show(Apartment $apartment): View
+    public function show(Request $request, Apartment $apartment): View
     {
+        $isConfirmingDelete = $request->query('show') === 'delete';
+
+        if ($isConfirmingDelete) {
+            Gate::authorize('delete', $apartment);
+        }
+
         $apartment->load([
             'address',
             'owner',
@@ -145,7 +154,10 @@ class ApartmentController extends Controller
             'upcomingBookings',
         ]);
 
-        return view('apartments.show', ['apartment' => $apartment]);
+        return view('apartments.show', [
+            'apartment' => $apartment,
+            'isConfirmingDelete' => $isConfirmingDelete,
+        ]);
     }
 
     /**
@@ -166,9 +178,17 @@ class ApartmentController extends Controller
 
     /**
      * Remove the specified resource from storage.
+     *
+     * Only the owner or an admin may delete the apartment (ApartmentPolicy::delete), anyone else gets 403.
+     * The checkbox of the confirmation dialog must be ticked; without it, the user goes back to the dialog
+     * with an error. The deletion itself is not done yet: the user is sent back to the details page.
      */
-    public function destroy(Apartment $apartment)
+    public function destroy(Request $request, Apartment $apartment): RedirectResponse
     {
-        //
+        Gate::authorize('delete', $apartment);
+
+        $request->validate(['confirm' => ['accepted']]);
+
+        return redirect()->route('apartments.show', $apartment);
     }
 }
