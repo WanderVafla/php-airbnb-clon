@@ -10,8 +10,11 @@ return [
 
     'created' => 'Apartment created.',
 
+    'deleted' => 'Apartment deleted.',
+
     'errors' => [
         'server' => 'Something went wrong on our side. Please try again later.',
+        'has_upcoming_bookings' => 'This apartment has upcoming bookings, so it cannot be deleted.',
     ],
 
     'validation' => [

@@ -181,7 +181,11 @@ class ApartmentController extends Controller
      *
      * Only the owner or an admin may delete the apartment (ApartmentPolicy::delete), anyone else gets 403.
      * The checkbox of the confirmation dialog must be ticked; without it, the user goes back to the dialog
-     * with an error. The deletion itself is not done yet: the user is sent back to the details page.
+     * with an error.
+     * An apartment with an upcoming booking (pending or confirmed, not over yet) is not deleted: the guests
+     * still count on it. Otherwise the apartment is deleted with its past and cancelled bookings, its images
+     * (cascade), its address and its photo folder. If the folder cannot be deleted, apartments:prune-photos
+     * removes it later.
      */
     public function destroy(Request $request, Apartment $apartment): RedirectResponse
     {
@@ -189,6 +193,20 @@ class ApartmentController extends Controller
 
         $request->validate(['confirm' => ['accepted']]);
 
-        return redirect()->route('apartments.show', $apartment);
+        if ($apartment->upcomingBookings()->exists()) {
+            return redirect()->route('apartments.show', $apartment)
+                ->with(FlashType::Error->value, __('apartments.errors.has_upcoming_bookings'));
+        }
+
+        DB::transaction(function () use ($apartment): void {
+            $apartment->bookings()->delete();
+            $apartment->delete();
+            Address::whereKey($apartment->address_id)->delete();
+        });
+
+        Storage::disk(Apartment::photosDisk())->deleteDirectory($apartment->photosDirectory());
+
+        return redirect()->route('apartments.index')
+            ->with(FlashType::Success->value, __('apartments.deleted'));
     }
 }
