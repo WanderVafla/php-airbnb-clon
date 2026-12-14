@@ -27,12 +27,13 @@ test('a guest is sent to the login page', function () {
         ->assertRedirect(route('login'));
 });
 
-test('the Book button of the apartment page opens the booking page', function () {
+test('the Book button of the apartment page opens the booking page, without a date picker', function () {
     $apartment = Apartment::factory()->create();
 
     $this->get(route('apartments.show', $apartment))
         ->assertOk()
-        ->assertSee('action="'.route('apartments.bookings.create', $apartment).'"', escape: false);
+        ->assertSee('href="'.route('apartments.bookings.create', $apartment).'"', escape: false)
+        ->assertDontSee('type="date"', escape: false);
 });
 
 test('the dates chosen on the apartment page fill the booking form', function () {
@@ -138,7 +139,7 @@ test('the owner does not see the Book button of their apartment', function () {
         ->get(route('apartments.show', $apartment))
         ->assertOk()
         ->assertSee('This is your apartment, so you cannot book it.')
-        ->assertDontSee('action="'.route('apartments.bookings.create', $apartment).'"', escape: false);
+        ->assertDontSee('href="'.route('apartments.bookings.create', $apartment).'"', escape: false);
 });
 
 test('the owner who opens the booking page goes back to the apartment page with an error', function () {
