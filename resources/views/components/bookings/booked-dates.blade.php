@@ -4,16 +4,19 @@
     the signed-in user sees their own pending bookings in yellow and their confirmed ones in green;
     every other booking is red (so only the author of a booking sees its status).
     A pending booking of the signed-in user has a "Cancel booking" button (BookingController::cancel).
+    The pending bookings of other users are not listed: they only see confirmed dates (Booking::isVisibleTo).
 --}}
 @props(['bookings'])
 
+@php($visibleBookings = $bookings->filter->isVisibleTo(auth()->user()))
+
 <section aria-labelledby="booked-dates-title" {{ $attributes->class('flex flex-col gap-2') }}>
     <h2 id="booked-dates-title" class="text-base font-bold">Booked dates</h2>
-    @if ($bookings->isEmpty())
+    @if ($visibleBookings->isEmpty())
         <p class="text-sm text-stone-600">No upcoming bookings.</p>
     @else
         <ul class="flex flex-col gap-1.5 text-sm font-medium">
-            @foreach ($bookings as $booking)
+            @foreach ($visibleBookings as $booking)
                 @php($isMine = $booking->user_id === auth()->id())
                 @php($isPending = $booking->currentStatus() === App\BookingStatus::Pending)
                 <li @class([

@@ -28,7 +28,8 @@ class BookingController extends Controller
      * Show the booking calendar of the apartment (issue #8), one month at a time.
      *
      * The page has 3 steps, all with GET forms back to this page:
-     * 1. no check-in: the days are radios "start_date"; past and booked nights are disabled;
+     * 1. no check-in: the days are radios "start_date"; past and booked nights are disabled
+     *    (booked = confirmed, or pending by this user; other users' pending bookings stay hidden);
      * 2. check-in chosen: the days are radios "end_date"; only the days up to the next
      *    booking (or the max stay) are enabled;
      * 3. both chosen: the total and the POST form that creates the booking.
@@ -47,7 +48,7 @@ class BookingController extends Controller
         $apartment->load(['address', 'owner', 'coverImage', 'upcomingBookings']);
 
         $calendar = new AvailabilityCalendar(
-            $apartment->upcomingBookings,
+            $apartment->upcomingBookings->filter->isVisibleTo($request->user()),
             today()->toImmutable(),
             config('bookings.max_nights'),
         );
@@ -97,8 +98,9 @@ class BookingController extends Controller
      * Rules:
      * - the dates, the stay length and the total price are checked by StoreBookingRequest;
      * - the owner cannot book their own apartment: back to the apartment page with an error;
-     * - the dates cannot share a night with a booking that is not cancelled (no double booking):
-     *   back to the booking form with the dates of that booking.
+     * - the dates cannot share a night with a confirmed booking, or with a pending booking of the
+     *   same user: back to the booking form with the dates of that booking. The pending bookings
+     *   of other users are hidden from this user, so they do not block: the owner accepts one request.
      * The apartment row is locked while checking and inserting, so two people sending
      * the same dates at the same time cannot both get the booking.
      * The new booking is "pending"; total_price is computed by a database trigger.
@@ -119,6 +121,7 @@ class BookingController extends Controller
 
             $conflictingBooking = $apartment->bookings()
                 ->overlapping($startDate, $endDate)
+                ->visibleTo($request->user())
                 ->orderBy('start_date')
                 ->first();
 

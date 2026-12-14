@@ -171,7 +171,7 @@ test('a card without photo shows a placeholder', function () {
         ->assertSee('No photo');
 });
 
-test('the badge says Booked only when a booking that is not cancelled covers today', function (BookingStatus $status, string $start, string $end, string $expectedBadge) {
+test('the badge says Booked only when a confirmed booking covers today', function (BookingStatus $status, string $start, string $end, string $expectedBadge) {
     $apartment = Apartment::factory()->create();
     Booking::factory()->for($apartment)->create([
         'status' => $status,
@@ -185,7 +185,8 @@ test('the badge says Booked only when a booking that is not cancelled covers tod
         ->assertDontSee($expectedBadge === 'Booked' ? 'Available' : 'Booked');
 })->with([
     'confirmed, covers today' => [BookingStatus::Confirmed, '-1 day', '+2 days', 'Booked'],
-    'pending, starts today' => [BookingStatus::Pending, 'today', '+1 day', 'Booked'],
+    'confirmed, starts today' => [BookingStatus::Confirmed, 'today', '+1 day', 'Booked'],
+    'pending, not accepted yet' => [BookingStatus::Pending, '-1 day', '+2 days', 'Available'],
     'cancelled, covers today' => [BookingStatus::Cancelled, '-1 day', '+2 days', 'Available'],
     'ends today' => [BookingStatus::Confirmed, '-3 days', 'today', 'Available'],
     'starts tomorrow' => [BookingStatus::Confirmed, '+1 day', '+3 days', 'Available'],

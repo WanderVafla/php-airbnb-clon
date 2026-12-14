@@ -1,7 +1,7 @@
 {{--
     Apartments list (issue #6). The filters are query parameters validated by IndexApartmentRequest.
     Each card shows the first photo and opens the apartment page.
-    The badge says "Booked" when a booking covers today, otherwise "Available".
+    The badge says "Booked" when a confirmed booking covers today, otherwise "Available".
 --}}
 @use('App\ApartmentScope')
 @use('App\ApartmentSort')

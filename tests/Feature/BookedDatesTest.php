@@ -8,7 +8,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 
 uses(RefreshDatabase::class);
 
-test('the apartment and booking pages list the booked dates that are not cancelled or over', function (string $routeName) {
+test('the apartment and booking pages list the confirmed dates of other users that are not over', function (string $routeName) {
     $apartment = Apartment::factory()->create();
     $guest = User::factory()->create(['first_name' => 'Zoltan']);
     $booked = fn (BookingStatus $status, int $start, int $end) => Booking::factory()->for($apartment)->for($guest)->create([
@@ -26,12 +26,27 @@ test('the apartment and booking pages list the booked dates that are not cancell
     $this->actingAs(User::factory()->create())
         ->get(route($routeName, $apartment))
         ->assertOk()
-        ->assertSeeInOrder(['Booked dates', $dates(-2, 1), $dates(5, 8), $dates(20, 25)])
-        ->assertDontSee([$dates(30, 33), $dates(-10, -5), 'Zoltan']);
+        ->assertSeeInOrder(['Booked dates', $dates(-2, 1), $dates(20, 25)])
+        ->assertDontSee([$dates(5, 8), $dates(30, 33), $dates(-10, -5), 'Zoltan']);
 })->with([
     'apartment page' => ['apartments.show'],
     'booking page' => ['apartments.bookings.create'],
 ]);
+
+test('an apartment with only pending bookings of other users shows no booked dates', function () {
+    $apartment = Apartment::factory()->create();
+    Booking::factory()->for($apartment)->create([
+        'status' => BookingStatus::Pending,
+        'start_date' => today()->addDays(5),
+        'end_date' => today()->addDays(8),
+    ]);
+
+    $this->actingAs(User::factory()->create())
+        ->get(route('apartments.show', $apartment))
+        ->assertOk()
+        ->assertSee('No upcoming bookings.')
+        ->assertDontSee(today()->addDays(5)->format('j M Y'));
+});
 
 test('an apartment without upcoming bookings says so', function () {
     $apartment = Apartment::factory()->create();
@@ -41,7 +56,7 @@ test('an apartment without upcoming bookings says so', function () {
         ->assertSee('No upcoming bookings.');
 });
 
-test('the signed-in user sees their own pending bookings in yellow, their confirmed ones in green, and the others in red', function () {
+test('the signed-in user sees their own pending bookings in yellow, their confirmed ones in green, and the confirmed ones of others in red', function () {
     $user = User::factory()->create();
     $apartment = Apartment::factory()->create();
     $booked = fn (?User $author, BookingStatus $status, int $start, int $end) => Booking::factory()
@@ -85,7 +100,7 @@ test('every pending booking of the signed-in user has its own cancel button, a c
     expect(substr_count($response->getContent(), 'Cancel booking'))->toBe(3);
 });
 
-test('a guest sees every booking in red, without a cancel button', function () {
+test('a guest sees the confirmed bookings in red, without a cancel button', function () {
     $apartment = Apartment::factory()->create();
     Booking::factory()->for($apartment)->create([
         'status' => BookingStatus::Confirmed,

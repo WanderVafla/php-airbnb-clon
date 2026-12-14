@@ -1,6 +1,6 @@
 {{--
     Apartment details page (issue #7).
-    The status says "Booked until <departure day>" when a booking covers today, otherwise "Available now".
+    The status says "Booked until <departure day>" when a confirmed booking covers today, otherwise "Available now".
     The first photo is shown large; with several photos, the thumbnails and arrows change it.
     The tab title and the breadcrumb are shortened with "…"; the full title is the <h1>.
 --}}
