@@ -18,6 +18,7 @@ return [
         'unavailable' => 'This apartment is already booked from :start to :end. Pick other dates.',
         'already_cancelled' => 'This booking is already cancelled.',
         'confirmed' => 'This booking is confirmed, so it cannot be cancelled.',
+        'over' => 'This stay is over, so it cannot be cancelled.',
     ],
 
     'validation' => [

@@ -36,6 +36,18 @@ test('a user cancels their pending booking and the dates are free again', functi
     $this->get(route('apartments.show', $booking->apartment_id))->assertDontSee($dates);
 });
 
+test('a cancel sent from My bookings goes back to My bookings', function () {
+    $booking = bookingStartingIn(10);
+
+    $this->actingAs($booking->user)
+        ->from(route('bookings.index'))
+        ->patch(route('bookings.cancel', $booking))
+        ->assertRedirect(route('bookings.index'))
+        ->assertSessionHas(FlashType::Success->value);
+
+    expect($booking->fresh()->status)->toBe(BookingStatus::Cancelled);
+});
+
 test('a pending booking can be cancelled even when its stay has started', function (int $start) {
     $booking = bookingStartingIn($start);
 
@@ -80,6 +92,7 @@ test('a booking that cannot be cancelled stays unchanged and the user sees why',
 })->with([
     'already cancelled' => [BookingStatus::Cancelled, 10, 'bookings.errors.already_cancelled'],
     'confirmed' => [BookingStatus::Confirmed, 10, 'bookings.errors.confirmed'],
+    'pending, stay over' => [BookingStatus::Pending, -5, 'bookings.errors.over'],
 ]);
 
 test('the cancel button sends a PATCH with a CSRF token to the cancel route', function () {
