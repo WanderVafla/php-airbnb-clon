@@ -3,6 +3,8 @@
     The status says "Booked until <departure day>" when a confirmed booking covers today, otherwise "Available now".
     The first photo is shown large; with several photos, the thumbnails and arrows change it.
     The tab title and the breadcrumb are shortened with "…"; the full title is the <h1>.
+    The "Delete apartment" link only shows to the owner and to an admin (ApartmentPolicy::delete).
+    It opens ?show=delete, which shows the confirmation dialog ($isConfirmingDelete, checked in ApartmentController::show).
 --}}
 <x-layouts.app :title="Str::limit($apartment->title, 60)">
     <div class="mx-auto flex w-full max-w-300 grow flex-col gap-6 px-4 pt-8 pb-16 sm:px-6">
@@ -147,10 +149,21 @@
                     </div>
                 @endif
 
+                @can('delete', $apartment)
+                    <a
+                        href="{{ route('apartments.show', [$apartment, 'show' => 'delete']) }}"
+                        class="flex min-h-11 items-center justify-center rounded-md border border-red-700 bg-white px-4 font-medium text-red-700 hover:bg-red-50"
+                    >Delete apartment</a>
+                @endcan
+
                 <x-bookings.booked-dates :bookings="$apartment->upcomingBookings" class="border-t border-stone-300 pt-4" />
             </aside>
         </div>
     </div>
+
+    @if ($isConfirmingDelete)
+        <x-apartments.delete-confirm :apartment="$apartment" />
+    @endif
 
     @vite('resources/js/apartments/photo-gallery.js')
 </x-layouts.app>

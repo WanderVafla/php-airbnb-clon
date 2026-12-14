@@ -41,6 +41,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Whether the user is an administrator (users.role).
+     */
+    public function isAdmin(): bool
+    {
+        return $this->role === UserRole::Admin;
+    }
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>
