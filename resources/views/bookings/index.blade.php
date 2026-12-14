@@ -1,9 +1,9 @@
 {{--
     My bookings (issue #10): the bookings of the signed-in user, with their apartment, dates and status.
     $bookings: one page of the user's bookings (BookingController::index): current, future confirmed,
-    future pending, past, then cancelled.
-    The status is Booking::listStatus(); past and cancelled rows are greyed out.
-    A pending booking (Booking::isCancellable) has a "Cancel booking" button
+    future pending, past, not confirmed (over but never accepted), then cancelled.
+    The status is Booking::listStatus(); past, not confirmed and cancelled rows are greyed out.
+    A pending booking that is not over (Booking::isCancellable) has a "Cancel booking" button
     (BookingController::cancel), which brings the user back to this page.
 --}}
 <x-layouts.app title="My bookings">

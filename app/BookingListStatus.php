@@ -13,6 +13,7 @@ enum BookingListStatus
     case Confirmed;
     case Pending;
     case Past;
+    case NotConfirmed;
     case Cancelled;
 
     /**
@@ -25,15 +26,16 @@ enum BookingListStatus
             self::Confirmed => 'Confirmed',
             self::Pending => 'Pending',
             self::Past => 'Past',
+            self::NotConfirmed => 'Not confirmed',
             self::Cancelled => 'Cancelled',
         };
     }
 
     /**
-     * Whether the row is greyed out: past and cancelled bookings are no longer active.
+     * Whether the row is greyed out: past, not confirmed and cancelled bookings are no longer active.
      */
     public function isGreyed(): bool
     {
-        return $this === self::Past || $this === self::Cancelled;
+        return in_array($this, [self::Past, self::NotConfirmed, self::Cancelled], true);
     }
 }

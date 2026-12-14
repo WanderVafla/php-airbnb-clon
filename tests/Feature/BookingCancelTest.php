@@ -92,6 +92,7 @@ test('a booking that cannot be cancelled stays unchanged and the user sees why',
 })->with([
     'already cancelled' => [BookingStatus::Cancelled, 10, 'bookings.errors.already_cancelled'],
     'confirmed' => [BookingStatus::Confirmed, 10, 'bookings.errors.confirmed'],
+    'pending, stay over' => [BookingStatus::Pending, -5, 'bookings.errors.over'],
 ]);
 
 test('the cancel button sends a PATCH with a CSRF token to the cancel route', function () {

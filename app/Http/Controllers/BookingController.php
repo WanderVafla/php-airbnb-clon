@@ -26,7 +26,7 @@ class BookingController extends Controller
 
     /**
      * List the bookings of the signed-in user (issue #10), one page at a time, in the order of
-     * Booking::orderedForList: current, future confirmed, future pending, past, cancelled.
+     * Booking::orderedForList: current, future confirmed, future pending, past, not confirmed, cancelled.
      * The status shown on each row is Booking::listStatus().
      */
     public function index(Request $request): View
@@ -174,7 +174,7 @@ class BookingController extends Controller
      *
      * Rules:
      * - only the user who made the booking can cancel it: anyone else gets a 403;
-     * - Booking::cancel() refuses a booking that is cancelled or confirmed (accepted by the owner):
+     * - Booking::cancel() refuses a booking that is cancelled, confirmed (accepted by the owner) or over:
      *   back with the reason as an error;
      * - otherwise the status becomes "cancelled" and the dates are free again.
      * "Back" is the page the form was sent from (My bookings or the apartment page);

@@ -24,4 +24,12 @@ class BookingNotCancellable extends Exception
     {
         return new self(__('bookings.errors.confirmed'));
     }
+
+    /**
+     * The stay is over (the departure day is today or before): there is nothing left to cancel.
+     */
+    public static function over(): self
+    {
+        return new self(__('bookings.errors.over'));
+    }
 }
