@@ -231,9 +231,8 @@ class ApartmentController extends Controller
      * The checkbox of the confirmation dialog must be ticked; without it, the user goes back to the dialog
      * with an error.
      * An apartment with an upcoming booking (pending or confirmed, not over yet) is not deleted: the guests
-     * still count on it. Otherwise the apartment is deleted with its past and cancelled bookings, its images
-     * (cascade), its address and its photo folder. If the folder cannot be deleted, apartments:prune-photos
-     * removes it later.
+     * still count on it. Otherwise Apartment::deleteWithPhotos deletes it with its past and cancelled bookings,
+     * its images, its address and its photo folder.
      */
     public function destroy(Request $request, Apartment $apartment): RedirectResponse
     {
@@ -246,13 +245,7 @@ class ApartmentController extends Controller
                 ->with(FlashType::Error->value, __('apartments.errors.has_upcoming_bookings'));
         }
 
-        DB::transaction(function () use ($apartment): void {
-            $apartment->bookings()->delete();
-            $apartment->delete();
-            Address::whereKey($apartment->address_id)->delete();
-        });
-
-        Storage::disk(Apartment::photosDisk())->deleteDirectory($apartment->photosDirectory());
+        $apartment->deleteWithPhotos();
 
         return redirect()->route('apartments.index')
             ->with(FlashType::Success->value, __('apartments.deleted'));

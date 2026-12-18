@@ -13,6 +13,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 #[Fillable(['owner_id', 'address_id', 'title', 'description', 'rooms', 'price_per_night'])]
 class Apartment extends Model
@@ -57,6 +59,24 @@ class Apartment extends Model
     public function photosDirectory(): string
     {
         return config('apartments.photos.directory').'/'.$this->id;
+    }
+
+    /**
+     * Delete the apartment with its bookings, its images (cascade), its address and its photo folder.
+     * It checks nothing: the caller decides who may delete it and whether upcoming bookings block it.
+     * The records go in one transaction. The photo folder goes after the outermost transaction is
+     * committed (at once when there is none), so a failed delete keeps the photos. If the folder
+     * cannot be deleted, apartments:prune-photos removes it later.
+     */
+    public function deleteWithPhotos(): void
+    {
+        DB::transaction(function (): void {
+            $this->bookings()->delete();
+            $this->delete();
+            Address::whereKey($this->address_id)->delete();
+        });
+
+        DB::afterCommit(fn () => Storage::disk(self::photosDisk())->deleteDirectory($this->photosDirectory()));
     }
 
     /**
