@@ -13,6 +13,17 @@ $defaultBookingStatuses = [
     BookingStatus::Confirmed,
 ];
 
+/**
+ * How many days back a booking counts, by its arrival day (start_date): a booking counts when it
+ * starts on or after today minus this number of days; future stays count too. Used by every page
+ * unless its section sets another value. null counts every booking, whatever its date.
+ * Write null or a whole number of at least 1. Any other value (0, -5, a string such as "30")
+ * does not break the site: it is logged as an error in storage/logs and every booking counts.
+ *
+ * @var positive-int|null $defaultBookingPeriodDays
+ */
+$defaultBookingPeriodDays = null;
+
 return [
 
     /*
@@ -24,6 +35,8 @@ return [
     | suggestions in each: how many cities, and how many apartments per city.
     | booking_statuses uses the default above; set another list here, such as
     | [BookingStatus::Confirmed, BookingStatus::Pending], to change this page only.
+    | booking_period_days uses the default above too; set a number of days here,
+    | such as 365 for the last year, to change this page only.
     | Each page with recommendations gets its own section like this one.
     |
     */
@@ -35,6 +48,8 @@ return [
         'apartments_per_location' => 2,
 
         'booking_statuses' => $defaultBookingStatuses,
+
+        'booking_period_days' => $defaultBookingPeriodDays,
 
     ],
 
