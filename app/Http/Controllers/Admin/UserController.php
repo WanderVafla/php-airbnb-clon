@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\FlashType;
 use App\Http\Controllers\Controller;
+use App\Http\Requests\DestroyUserRequest;
 use App\Models\User;
 use App\UserRole;
 use Illuminate\Http\RedirectResponse;
@@ -61,17 +62,12 @@ class UserController extends Controller
 
     /**
      * Delete the user with their bookings and their apartments (User::deleteWithApartments, issue #15),
-     * after the admin confirmed it in the dialog. The box of the dialog must be ticked; without it, the admin
-     * goes back to the dialog with an error. An admin cannot delete their own account.
+     * after the admin confirmed it in the dialog. DestroyUserRequest checks that the box of the dialog is ticked;
+     * without it, the admin goes back to the dialog with an error. An admin cannot delete their own account.
      * The admin comes back to the page of the list they were on (the form's "page").
      */
-    public function destroy(Request $request, User $user): RedirectResponse
+    public function destroy(DestroyUserRequest $request, User $user): RedirectResponse
     {
-        $request->validate(
-            ['confirm' => ['accepted']],
-            ['confirm.accepted' => __('admin.users.delete_dialog.confirm_required')],
-        );
-
         if ($user->is($request->user())) {
             return $this->backToList($request)->with(FlashType::Error->value, __('admin.users.errors.delete_self'));
         }
