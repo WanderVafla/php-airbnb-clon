@@ -13,6 +13,8 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
 
         <title>{{ $title ? $title.' · '.config('app.name') : config('app.name') }}</title>
+        <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
+        <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="32x32">
 
         @fonts
 
@@ -21,7 +23,7 @@
     <body class="flex min-h-screen flex-col bg-stone-100 font-sans text-stone-900 antialiased">
         <header class="border-b border-stone-300 bg-white">
             <div class="flex flex-wrap items-center justify-between gap-y-3 px-4 py-4 sm:px-10">
-                <a href="{{ route('home') }}" class="text-xl font-bold">{{ config('app.name') }}</a>
+                <a href="{{ route('home') }}" class="text-xl font-bold"><x-logo.wordmark /></a>
 
                 @if ($menu)
                     {{-- CSS-only mobile menu: the checkbox state shows the nav through peer-checked. --}}
@@ -81,8 +83,9 @@
             {{ $slot }}
         </main>
 
-        <footer class="border-t border-stone-300 bg-white px-4 py-6 text-sm text-stone-600 sm:px-10">
-            &copy; {{ date('Y') }} {{ config('app.name') }}
+        <footer class="flex items-center gap-2.5 border-t border-stone-300 bg-white px-4 py-6 text-sm text-stone-600 sm:px-10">
+            <x-logo.keyhole class="size-5" />
+            <span>&copy; {{ date('Y') }} {{ config('app.name') }}</span>
         </footer>
     </body>
 </html>
