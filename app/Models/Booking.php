@@ -45,14 +45,6 @@ class Booking extends Model
     }
 
     /**
-     * The current status of the booking (pending, confirmed or cancelled).
-     */
-    public function currentStatus(): BookingStatus
-    {
-        return $this->status;
-    }
-
-    /**
      * The status shown on the My bookings page, checked in this order:
      * - Cancelled: the booking is cancelled;
      * - Past or Not confirmed: the stay is over (isOver); Not confirmed when the owner never accepted it;
@@ -62,12 +54,12 @@ class Booking extends Model
     public function listStatus(): BookingListStatus
     {
         return match (true) {
-            $this->currentStatus() === BookingStatus::Cancelled => BookingListStatus::Cancelled,
-            $this->isOver() => $this->currentStatus() === BookingStatus::Pending
+            $this->status === BookingStatus::Cancelled => BookingListStatus::Cancelled,
+            $this->isOver() => $this->status === BookingStatus::Pending
                 ? BookingListStatus::NotConfirmed
                 : BookingListStatus::Past,
             $this->start_date->lessThanOrEqualTo(today()) => BookingListStatus::Current,
-            $this->currentStatus() === BookingStatus::Confirmed => BookingListStatus::Confirmed,
+            $this->status === BookingStatus::Confirmed => BookingListStatus::Confirmed,
             default => BookingListStatus::Pending,
         };
     }
@@ -78,7 +70,7 @@ class Booking extends Model
      */
     public function isCancellable(): bool
     {
-        return $this->currentStatus() === BookingStatus::Pending && ! $this->isOver();
+        return $this->status === BookingStatus::Pending && ! $this->isOver();
     }
 
     /**
@@ -95,7 +87,7 @@ class Booking extends Model
      */
     public function isVisibleTo(?User $user): bool
     {
-        return $this->user_id === $user?->id || $this->currentStatus() === BookingStatus::Confirmed;
+        return $this->user_id === $user?->id || $this->status === BookingStatus::Confirmed;
     }
 
     /**
@@ -107,7 +99,7 @@ class Booking extends Model
      */
     public function cancel(): void
     {
-        match ($this->currentStatus()) {
+        match ($this->status) {
             BookingStatus::Cancelled => throw BookingNotCancellable::alreadyCancelled(),
             BookingStatus::Confirmed => throw BookingNotCancellable::confirmed(),
             BookingStatus::Pending => null,

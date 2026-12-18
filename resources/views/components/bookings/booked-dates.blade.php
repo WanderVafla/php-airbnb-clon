@@ -18,7 +18,7 @@
         <ul class="flex flex-col gap-1.5 text-sm font-medium">
             @foreach ($visibleBookings as $booking)
                 @php($isMine = $booking->user_id === auth()->id())
-                @php($isPending = $booking->currentStatus() === App\BookingStatus::Pending)
+                @php($isPending = $booking->status === App\BookingStatus::Pending)
                 <li @class([
                     'text-yellow-700' => $isMine && $isPending,
                     'text-green-700' => $isMine && ! $isPending,
