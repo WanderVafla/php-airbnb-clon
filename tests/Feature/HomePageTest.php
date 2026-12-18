@@ -7,8 +7,17 @@ use App\Models\Apartment;
 use App\Models\Booking;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
 
 uses(RefreshDatabase::class);
+
+/**
+ * Count every booking by default, whatever the period in config/recommendations.php:
+ * most tests use factory bookings with random dates. The period tests set their own value.
+ */
+beforeEach(function () {
+    config(['recommendations.home.booking_period_days' => null]);
+});
 
 /**
  * Create an apartment in this city, with a known title.
@@ -26,6 +35,21 @@ function apartmentIn(string $city, string $title): Apartment
 function bookApartment(Apartment $apartment, int $count, BookingStatus $status = BookingStatus::Confirmed): void
 {
     Booking::factory()->count($count)->for($apartment)->create(['status' => $status]);
+}
+
+/**
+ * Give the apartment confirmed bookings that start this many days from today (negative: in the past)
+ * and last 2 nights, so the booking period can be tested with known dates.
+ */
+function bookApartmentFrom(Apartment $apartment, int $daysFromToday, int $count = 1): void
+{
+    $startDate = today()->addDays($daysFromToday);
+
+    Booking::factory()->count($count)->for($apartment)->create([
+        'status' => BookingStatus::Confirmed,
+        'start_date' => $startDate,
+        'end_date' => $startDate->copy()->addDays(2),
+    ]);
 }
 
 /**
@@ -132,4 +156,51 @@ test('each city links to the apartments list filtered by that city', function ()
 
     $this->get(route('home'))
         ->assertSee(route('apartments.index', ['location' => 'Lausanne']), false);
+});
+
+test('the booking period counts only the bookings that start in it', function (?int $days, array $expected) {
+    config(['recommendations.home.booking_period_days' => $days]);
+    $lookBack = $days ?? 365;
+    bookApartmentFrom(apartmentIn('Lausanne', 'Lausanne flat'), -$lookBack);
+    bookApartmentFrom(apartmentIn('Bern', 'Bern flat'), -$lookBack - 1);
+    bookApartmentFrom(apartmentIn('Sion', 'Sion flat'), 10);
+
+    $response = $this->get(route('home'));
+
+    expect(rankingOf($response->viewData('locations')))
+        ->toBe($expected, 'period: '.var_export($days, true).' days');
+})->with([
+    'random period 1' => [fn (): int => fake()->numberBetween(1, 365), ['Lausanne: 1', 'Sion: 1']],
+    'random period 2' => [fn (): int => fake()->numberBetween(1, 365), ['Lausanne: 1', 'Sion: 1']],
+    'random period 3' => [fn (): int => fake()->numberBetween(1, 365), ['Lausanne: 1', 'Sion: 1']],
+    'all time (null)' => [null, ['Bern: 1', 'Lausanne: 1', 'Sion: 1']],
+]);
+
+test('a wrong booking period logs an error and counts every booking', function (mixed $days) {
+    Log::spy();
+    config(['recommendations.home.booking_period_days' => $days]);
+    bookApartmentFrom(apartmentIn('Bern', 'Bern flat'), -730);
+    bookApartmentFrom(apartmentIn('Lausanne', 'Lausanne flat'), -1);
+
+    $response = $this->get(route('home'))->assertOk();
+
+    expect(rankingOf($response->viewData('locations')))->toBe(['Bern: 1', 'Lausanne: 1']);
+    Log::shouldHaveReceived('error')
+        ->once()
+        ->withArgs(fn (string $message, array $context): bool => str_contains($message, 'booking_period_days')
+            && $context['value'] === $days);
+})->with([
+    'zero' => [0],
+    'negative' => [-5],
+    'number as a string' => ['30'],
+    'text' => ['thirty'],
+]);
+
+test('the suggestions of a city only count the bookings of the period', function () {
+    config(['recommendations.home.booking_period_days' => 30]);
+    bookApartmentFrom(apartmentIn('Lausanne', 'Old favourite flat'), -60, count: 3);
+    bookApartmentFrom(apartmentIn('Lausanne', 'Recently booked flat'), -5);
+
+    $this->get(route('home'))
+        ->assertSeeInOrder(['Recently booked flat', 'Old favourite flat']);
 });
