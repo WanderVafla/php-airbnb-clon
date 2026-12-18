@@ -65,7 +65,7 @@
     <button
         type="button"
         data-flash-close
-        aria-label="Close message"
+        aria-label="{{ __('layout.flash.close') }}"
         class="-my-2 -mr-2 flex size-9 flex-none cursor-pointer items-center justify-center rounded-md opacity-70 hover:bg-black/5 hover:opacity-100"
         hidden
     >

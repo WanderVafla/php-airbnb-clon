@@ -72,7 +72,9 @@ if (input && list && itemTemplate) {
         item.querySelector('[data-photo-preview]').src = previewUrl;
         item.querySelector('[data-photo-name]').textContent = file.name;
         item.querySelector('[data-photo-size]').textContent = formatSize(file.size);
-        item.querySelector('[data-photo-remove]').setAttribute('aria-label', `Remove ${file.name}`);
+        const removeButton = item.querySelector('[data-photo-remove]');
+        // The label comes from lang/en/apartments.php ("Remove :name") through data-remove-label.
+        removeButton.setAttribute('aria-label', removeButton.dataset.removeLabel.replace(':name', file.name));
 
         return item;
     }

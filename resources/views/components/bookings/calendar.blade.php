@@ -3,6 +3,7 @@
     Without $startDate the radios are "start_date" (choose the arrival); with it they are "end_date" (choose the departure).
     $calendar (App\Bookings\AvailabilityCalendar) decides which days are disabled; the server checks the booking again anyway.
     No JavaScript: the selected day is styled with has-checked, and the form is sent with its button.
+    Texts: lang/en/bookings.php (calendar).
 --}}
 @props(['calendar', 'month', 'startDate' => null, 'endDate' => null, 'previousMonthUrl' => null, 'nextMonthUrl' => null])
 
@@ -13,7 +14,7 @@
 
 <fieldset class="flex min-w-0 flex-col gap-3">
     <legend class="mb-3 font-semibold">
-        {{ $isChoosingCheckOut ? 'Choose your check-out day' : 'Choose your check-in day' }}
+        {{ $isChoosingCheckOut ? __('bookings.calendar.choose_check_out') : __('bookings.calendar.choose_check_in') }}
     </legend>
 
     <div class="flex items-center justify-between gap-3 text-sm">
@@ -31,7 +32,7 @@
     </div>
 
     <div class="grid grid-cols-7 gap-1.5">
-        @foreach (['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as $weekday)
+        @foreach (__('bookings.calendar.weekdays') as $weekday)
             <span aria-hidden="true" class="text-center text-xs font-semibold text-stone-600">{{ $weekday }}</span>
         @endforeach
 
@@ -51,7 +52,7 @@
                 @endphp
 
                 <label
-                    aria-label="{{ $day->format('l j F Y') }}{{ $isCheckIn ? ', check-in' : '' }}{{ $isBooked ? ', booked' : '' }}"
+                    aria-label="{{ collect([$day->format('l j F Y'), $isCheckIn ? __('bookings.calendar.day_check_in') : null, $isBooked ? __('bookings.calendar.day_booked') : null])->filter()->implode(', ') }}"
                     @class([
                         'relative flex min-h-11 items-center justify-center rounded-lg border text-[15px] has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-blue-600',
                         'border-blue-600 bg-blue-600 font-bold text-white' => $isCheckIn,
@@ -71,8 +72,8 @@
 </fieldset>
 
 <div class="flex flex-wrap gap-4 text-[13px] text-stone-600">
-    <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="size-3.5 rounded border border-stone-300 bg-white"></span>Free</span>
-    <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="size-3.5 rounded bg-blue-600"></span>Selected</span>
-    <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="size-3.5 rounded border border-red-200 bg-red-50"></span>Booked</span>
-    <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="size-3.5 rounded border border-stone-200 bg-stone-100"></span>Not available</span>
+    <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="size-3.5 rounded border border-stone-300 bg-white"></span>{{ __('bookings.calendar.legend.free') }}</span>
+    <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="size-3.5 rounded bg-blue-600"></span>{{ __('bookings.calendar.legend.selected') }}</span>
+    <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="size-3.5 rounded border border-red-200 bg-red-50"></span>{{ __('bookings.calendar.legend.booked') }}</span>
+    <span class="inline-flex items-center gap-1.5"><span aria-hidden="true" class="size-3.5 rounded border border-stone-200 bg-stone-100"></span>{{ __('bookings.calendar.legend.not_available') }}</span>
 </div>

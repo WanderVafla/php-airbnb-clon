@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use App\UserRole;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -81,6 +80,9 @@ class User extends Authenticatable
             ->orderByRaw('lower(last_name)')
             ->orderByRaw('lower(first_name)')
             ->orderBy('id');
+    }
+
+    /**
      * Get the first letter of the first name and of the last name, in capitals (Anna Muller: "AM"),
      * for the avatar. Works with accented letters (élodie Ørsted: "ÉØ").
      */

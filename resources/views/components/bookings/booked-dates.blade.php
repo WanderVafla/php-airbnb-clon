@@ -5,20 +5,21 @@
     every other booking is red (so only the author of a booking sees its status).
     A pending booking of the signed-in user has a "Cancel booking" button (BookingController::cancel).
     The pending bookings of other users are not listed: they only see confirmed dates (Booking::isVisibleTo).
+    Texts: lang/en/bookings.php (booked_dates).
 --}}
 @props(['bookings'])
 
 @php($visibleBookings = $bookings->filter->isVisibleTo(auth()->user()))
 
 <section aria-labelledby="booked-dates-title" {{ $attributes->class('flex flex-col gap-2') }}>
-    <h2 id="booked-dates-title" class="text-base font-bold">Booked dates</h2>
+    <h2 id="booked-dates-title" class="text-base font-bold">{{ __('bookings.booked_dates.title') }}</h2>
     @if ($visibleBookings->isEmpty())
-        <p class="text-sm text-stone-600">No upcoming bookings.</p>
+        <p class="text-sm text-stone-600">{{ __('bookings.booked_dates.empty') }}</p>
     @else
         <ul class="flex flex-col gap-1.5 text-sm font-medium">
             @foreach ($visibleBookings as $booking)
                 @php($isMine = $booking->user_id === auth()->id())
-                @php($isPending = $booking->currentStatus() === App\BookingStatus::Pending)
+                @php($isPending = $booking->status === App\BookingStatus::Pending)
                 <li @class([
                     'text-yellow-700' => $isMine && $isPending,
                     'text-green-700' => $isMine && ! $isPending,
@@ -28,7 +29,7 @@
                     <span @class(['flex justify-between'])>
                         {{ $booking->start_date->format('j M Y') }} → {{ $booking->end_date->format('j M Y') }}
                         @if ($isMine)
-                            <span class="font-normal">Your</span>
+                            <span class="font-normal">{{ __('bookings.booked_dates.yours') }}</span>
                         @endif
                     </span>
                     @if ($isMine && $isPending)
@@ -36,13 +37,13 @@
                             @csrf
                             @method('PATCH')
                             <button type="submit" class="min-h-9 w-full cursor-pointer rounded-md border border-stone-900 bg-white px-3 text-sm font-medium text-stone-900 hover:bg-stone-100">
-                                Cancel booking
+                                {{ __('bookings.cancel') }}
                             </button>
                         </form>
                     @endif
                 </li>
             @endforeach
         </ul>
-        <p class="text-[13px] text-stone-600">The second date is the departure day: you can arrive on that day.</p>
+        <p class="text-[13px] text-stone-600">{{ __('bookings.booked_dates.hint') }}</p>
     @endif
 </section>
