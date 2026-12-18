@@ -34,10 +34,10 @@
                         id="main-nav"
                         class="hidden w-full flex-col items-start gap-4 border-t border-stone-200 pt-4 text-[15px] peer-checked:flex md:flex md:w-auto md:flex-row md:items-center md:gap-5 md:border-0 md:pt-0"
                     >
-                        <a href="{{ url('/apartments') }}" class="hover:underline">Apartments</a>
+                        <a href="{{ route('apartments.index') }}" class="hover:underline">Apartments</a>
                         @auth
                             <a href="{{ route('bookings.index') }}" class="hover:underline">My bookings</a>
-                            <a href="{{ url('/apartments/create') }}" class="hover:underline">+ New apartment</a>
+                            <a href="{{ route('apartments.create') }}" class="hover:underline">+ New apartment</a>
                             @can('admin')
                                 <a
                                     href="{{ route('admin.users.index') }}"
