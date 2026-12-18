@@ -32,6 +32,14 @@
                     @auth
                         <a href="{{ route('bookings.index') }}" class="hover:underline">My bookings</a>
                         <a href="{{ url('/apartments/create') }}" class="hover:underline">+ New apartment</a>
+                        <a href="{{ url('/profile') }}" class="hover:underline">Profile</a>
+                        @can('admin')
+                            <a
+                                href="{{ route('admin.users.index') }}"
+                                @class(['hover:underline', 'font-semibold underline underline-offset-4' => request()->routeIs('admin.*')])
+                                @if (request()->routeIs('admin.*')) aria-current="page" @endif
+                            >Admin</a>
+                        @endcan
                         <a
                             href="{{ route('profile.edit') }}"
                             @class(['hover:underline', 'font-medium underline underline-offset-4' => request()->routeIs('profile.edit')])
