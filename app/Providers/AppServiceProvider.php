@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Models\User;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -16,9 +18,11 @@ class AppServiceProvider extends ServiceProvider
 
     /**
      * Bootstrap any application services.
+     *
+     * The `admin` gate lets only admins through; routes use it as the `can:admin` middleware.
      */
     public function boot(): void
     {
-        //
+        Gate::define('admin', fn (User $user): bool => $user->isAdmin());
     }
 }

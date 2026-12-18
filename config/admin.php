@@ -16,4 +16,19 @@ return [
 
     'password' => env('ADMIN_PASSWORD'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Manage Users List
+    |--------------------------------------------------------------------------
+    |
+    | How many users one page of "Manage users" shows (issue #15).
+    |
+    */
+
+    'users' => [
+
+        'per_page' => 15,
+
+    ],
+
 ];

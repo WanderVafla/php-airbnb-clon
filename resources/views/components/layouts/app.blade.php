@@ -33,9 +33,13 @@
                         <a href="{{ route('bookings.index') }}" class="hover:underline">My bookings</a>
                         <a href="{{ url('/apartments/create') }}" class="hover:underline">+ New apartment</a>
                         <a href="{{ url('/profile') }}" class="hover:underline">Profile</a>
-                        @if (auth()->user()->role === \App\UserRole::Admin)
-                            <a href="{{ url('/admin/users') }}" class="hover:underline">Admin</a>
-                        @endif
+                        @can('admin')
+                            <a
+                                href="{{ route('admin.users.index') }}"
+                                @class(['hover:underline', 'font-semibold underline underline-offset-4' => request()->routeIs('admin.*')])
+                                @if (request()->routeIs('admin.*')) aria-current="page" @endif
+                            >Admin</a>
+                        @endcan
                         <form method="POST" action="{{ route('logout') }}">
                             @csrf
                             <button
