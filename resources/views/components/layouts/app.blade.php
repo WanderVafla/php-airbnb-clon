@@ -2,6 +2,7 @@
     The page layout: header with the menu, main content and footer.
     menu: false leaves out the menu and the flash messages, which need the session and the signed-in user
     (used by the 500 page, see components/errors/page).
+    Texts: lang/en/layout.php.
 --}}
 @props(['title' => null, 'menu' => true])
 
@@ -28,44 +29,44 @@
                     <label
                         for="nav-toggle"
                         class="cursor-pointer rounded-md border border-stone-400 px-3 py-1.5 text-[15px] select-none peer-focus-visible:outline-2 peer-focus-visible:outline-blue-600 md:hidden"
-                    >Menu</label>
+                    >{{ __('layout.menu.toggle') }}</label>
 
                     <nav
                         id="main-nav"
                         class="hidden w-full flex-col items-start gap-4 border-t border-stone-200 pt-4 text-[15px] peer-checked:flex md:flex md:w-auto md:flex-row md:items-center md:gap-5 md:border-0 md:pt-0"
                     >
-                        <a href="{{ route('apartments.index') }}" class="hover:underline">Apartments</a>
+                        <a href="{{ route('apartments.index') }}" class="hover:underline">{{ __('layout.menu.apartments') }}</a>
                         @auth
-                            <a href="{{ route('bookings.index') }}" class="hover:underline">My bookings</a>
-                            <a href="{{ route('apartments.create') }}" class="hover:underline">+ New apartment</a>
+                            <a href="{{ route('bookings.index') }}" class="hover:underline">{{ __('layout.menu.my_bookings') }}</a>
+                            <a href="{{ route('apartments.create') }}" class="hover:underline">{{ __('layout.menu.new_apartment') }}</a>
                             @can('admin')
                                 <a
                                     href="{{ route('admin.users.index') }}"
                                     @class(['hover:underline', 'font-semibold underline underline-offset-4' => request()->routeIs('admin.*')])
                                     @if (request()->routeIs('admin.*')) aria-current="page" @endif
-                                >Admin</a>
+                                >{{ __('layout.menu.admin') }}</a>
                             @endcan
                             <a
                                 href="{{ route('profile.edit') }}"
                                 @class(['hover:underline', 'font-medium underline underline-offset-4' => request()->routeIs('profile.edit')])
                                 @if (request()->routeIs('profile.edit')) aria-current="page" @endif
-                            >Profile</a>
+                            >{{ __('layout.menu.profile') }}</a>
                             <form method="POST" action="{{ route('logout') }}">
                                 @csrf
                                 <button
                                     type="submit"
                                     class="cursor-pointer rounded-md border border-stone-900 px-4 py-2 hover:bg-stone-100"
-                                >Log out</button>
+                                >{{ __('layout.menu.log_out') }}</button>
                             </form>
                         @else
                             <a
                                 href="{{ route('login') }}"
                                 @class(['hover:underline', 'font-medium underline underline-offset-4' => request()->routeIs('login')])
-                            >Log in</a>
+                            >{{ __('layout.menu.log_in') }}</a>
                             <a
                                 href="{{ route('register') }}"
                                 class="rounded-md bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-700"
-                            >Register</a>
+                            >{{ __('layout.menu.register') }}</a>
                         @endauth
                     </nav>
                 @endif
