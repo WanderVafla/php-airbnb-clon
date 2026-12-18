@@ -47,7 +47,8 @@ The wireframes of the application are stored in [`docs/wireframes`](docs/wirefra
 | --- | --- | --- |
 | [PHP](https://www.php.net/) | 8.5+ with `pdo_pgsql` | Running the application |
 | [Composer](https://getcomposer.org/) | 2+ | PHP dependencies |
-| [Node.js](https://nodejs.org/) and npm | 22+ | Building CSS and assets with Vite |
+| [Node.js](https://nodejs.org/) | 22+ | Building CSS and assets with Vite |
+| [pnpm](https://pnpm.io/) | 10+ | Node dependencies |
 | [Docker](https://www.docker.com/) with Docker Compose | recent | Running the PostgreSQL database |
 
 ### Main packages
@@ -102,7 +103,7 @@ The full lists are in `composer.json` and `package.json`.
    composer setup
    ```
 
-   This runs `composer install`, `php artisan key:generate`, `php artisan migrate`, `npm install` and `npm run build`.
+   This runs `composer install`, `php artisan key:generate`, `php artisan migrate`, `pnpm install` and `pnpm run build`.
 
    Then make the uploaded apartment photos visible in the browser (it creates the link `public/storage` → `storage/app/public`):
 
