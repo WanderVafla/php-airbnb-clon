@@ -40,6 +40,14 @@
                                 @if (request()->routeIs('admin.*')) aria-current="page" @endif
                             >Admin</a>
                         @endcan
+                        <a
+                            href="{{ route('profile.edit') }}"
+                            @class(['hover:underline', 'font-medium underline underline-offset-4' => request()->routeIs('profile.edit')])
+                            @if (request()->routeIs('profile.edit')) aria-current="page" @endif
+                        >Profile</a>
+                        @if (auth()->user()->role === \App\UserRole::Admin)
+                            <a href="{{ url('/admin/users') }}" class="hover:underline">Admin</a>
+                        @endif
                         <form method="POST" action="{{ route('logout') }}">
                             @csrf
                             <button

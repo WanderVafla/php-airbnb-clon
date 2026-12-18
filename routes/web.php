@@ -5,6 +5,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\ApartmentController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\ProfileController;
 
 Route::get('/', HomeController::class)->name('home');
 Route::middleware('auth')->group(function () {
@@ -19,6 +20,8 @@ Route::middleware('auth')->group(function () {
 
     Route::patch('bookings/{booking}/cancel', [BookingController::class, 'cancel'])
         ->name('bookings.cancel');
+
+    Route::get('profile', ProfileController::class)->name('profile.edit');
 });
 
 // Admin only: anyone else gets 403 (the `admin` gate), a guest goes to login

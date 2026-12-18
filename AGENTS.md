@@ -1,3 +1,13 @@
+# Project Rules
+
+## Write tests first, show them failing, then write the code
+
+- For new behaviour or a bug fix, write the Pest tests before the code.
+- Run them and report which ones fail (and why), then implement until they pass.
+- Plans list the tests as step 1.
+- Prefer datasets covering typical, random and edge values (null, 0, wrong types).
+- Tests go in their own `test(scope):` commit after the feat/fix commits.
+
 <laravel-boost-guidelines>
 === foundation rules ===
 
