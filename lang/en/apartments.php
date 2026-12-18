@@ -14,6 +14,10 @@ return [
 
     'deleted' => 'Apartment deleted.',
 
+    'delete_dialog' => [
+        'confirm_required' => 'Tick the box to confirm.',
+    ],
+
     'errors' => [
         'server' => 'Something went wrong on our side. Please try again later.',
         'has_upcoming_bookings' => 'This apartment has upcoming bookings, so it cannot be deleted.',

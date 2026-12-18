@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\ApartmentScope;
 use App\FlashType;
+use App\Http\Requests\DestroyApartmentRequest;
 use App\Http\Requests\IndexApartmentRequest;
 use App\Http\Requests\StoreApartmentRequest;
 use App\Models\Address;
@@ -227,19 +228,14 @@ class ApartmentController extends Controller
     /**
      * Remove the specified resource from storage.
      *
-     * Only the owner or an admin may delete the apartment (ApartmentPolicy::delete), anyone else gets 403.
-     * The checkbox of the confirmation dialog must be ticked; without it, the user goes back to the dialog
-     * with an error.
+     * Only the owner or an admin may delete the apartment, and the checkbox of the confirmation dialog
+     * must be ticked: both are checked by DestroyApartmentRequest.
      * An apartment with an upcoming booking (pending or confirmed, not over yet) is not deleted: the guests
      * still count on it. Otherwise Apartment::deleteWithPhotos deletes it with its past and cancelled bookings,
      * its images, its address and its photo folder.
      */
-    public function destroy(Request $request, Apartment $apartment): RedirectResponse
+    public function destroy(DestroyApartmentRequest $request, Apartment $apartment): RedirectResponse
     {
-        Gate::authorize('delete', $apartment);
-
-        $request->validate(['confirm' => ['accepted']]);
-
         if ($apartment->upcomingBookings()->exists()) {
             return redirect()->route('apartments.show', $apartment)
                 ->with(FlashType::Error->value, __('apartments.errors.has_upcoming_bookings'));
