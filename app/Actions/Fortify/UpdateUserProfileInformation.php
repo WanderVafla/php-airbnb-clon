@@ -12,7 +12,8 @@ use Laravel\Fortify\Contracts\UpdatesUserProfileInformation;
 class UpdateUserProfileInformation implements UpdatesUserProfileInformation
 {
     /**
-     * Validate and update the given user's profile information.
+     * Validate and update the given user's profile information (the account form of the profile page).
+     * The current password is required, so an open session alone cannot change the account.
      *
      * @param  array<string, string>  $input
      *
@@ -31,6 +32,10 @@ class UpdateUserProfileInformation implements UpdatesUserProfileInformation
                 'max:255',
                 Rule::unique('users')->ignore($user->id),
             ],
+
+            'current_password' => ['required', 'string', 'current_password:web'],
+        ], [
+            'current_password.current_password' => __('profile.validation.current_password'),
         ])->validateWithBag('updateProfileInformation');
 
         if ($input['email'] !== $user->email &&
