@@ -1,4 +1,9 @@
-@props(['title' => null])
+{{--
+    The page layout: header with the menu, main content and footer.
+    menu: false leaves out the menu and the flash messages, which need the session and the signed-in user
+    (used by the 500 page, see components/errors/page).
+--}}
+@props(['title' => null, 'menu' => true])
 
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
@@ -17,56 +22,60 @@
             <div class="flex flex-wrap items-center justify-between gap-y-3 px-4 py-4 sm:px-10">
                 <a href="{{ route('home') }}" class="text-xl font-bold">{{ config('app.name') }}</a>
 
-                {{-- CSS-only mobile menu: the checkbox state shows the nav through peer-checked. --}}
-                <input id="nav-toggle" type="checkbox" class="peer sr-only" aria-controls="main-nav">
-                <label
-                    for="nav-toggle"
-                    class="cursor-pointer rounded-md border border-stone-400 px-3 py-1.5 text-[15px] select-none peer-focus-visible:outline-2 peer-focus-visible:outline-blue-600 md:hidden"
-                >Menu</label>
+                @if ($menu)
+                    {{-- CSS-only mobile menu: the checkbox state shows the nav through peer-checked. --}}
+                    <input id="nav-toggle" type="checkbox" class="peer sr-only" aria-controls="main-nav">
+                    <label
+                        for="nav-toggle"
+                        class="cursor-pointer rounded-md border border-stone-400 px-3 py-1.5 text-[15px] select-none peer-focus-visible:outline-2 peer-focus-visible:outline-blue-600 md:hidden"
+                    >Menu</label>
 
-                <nav
-                    id="main-nav"
-                    class="hidden w-full flex-col items-start gap-4 border-t border-stone-200 pt-4 text-[15px] peer-checked:flex md:flex md:w-auto md:flex-row md:items-center md:gap-5 md:border-0 md:pt-0"
-                >
-                    <a href="{{ url('/apartments') }}" class="hover:underline">Apartments</a>
-                    @auth
-                        <a href="{{ route('bookings.index') }}" class="hover:underline">My bookings</a>
-                        <a href="{{ url('/apartments/create') }}" class="hover:underline">+ New apartment</a>
-                        @can('admin')
+                    <nav
+                        id="main-nav"
+                        class="hidden w-full flex-col items-start gap-4 border-t border-stone-200 pt-4 text-[15px] peer-checked:flex md:flex md:w-auto md:flex-row md:items-center md:gap-5 md:border-0 md:pt-0"
+                    >
+                        <a href="{{ url('/apartments') }}" class="hover:underline">Apartments</a>
+                        @auth
+                            <a href="{{ route('bookings.index') }}" class="hover:underline">My bookings</a>
+                            <a href="{{ url('/apartments/create') }}" class="hover:underline">+ New apartment</a>
+                            @can('admin')
+                                <a
+                                    href="{{ route('admin.users.index') }}"
+                                    @class(['hover:underline', 'font-semibold underline underline-offset-4' => request()->routeIs('admin.*')])
+                                    @if (request()->routeIs('admin.*')) aria-current="page" @endif
+                                >Admin</a>
+                            @endcan
                             <a
-                                href="{{ route('admin.users.index') }}"
-                                @class(['hover:underline', 'font-semibold underline underline-offset-4' => request()->routeIs('admin.*')])
-                                @if (request()->routeIs('admin.*')) aria-current="page" @endif
-                            >Admin</a>
-                        @endcan
-                        <a
-                            href="{{ route('profile.edit') }}"
-                            @class(['hover:underline', 'font-medium underline underline-offset-4' => request()->routeIs('profile.edit')])
-                            @if (request()->routeIs('profile.edit')) aria-current="page" @endif
-                        >Profile</a>
-                        <form method="POST" action="{{ route('logout') }}">
-                            @csrf
-                            <button
-                                type="submit"
-                                class="cursor-pointer rounded-md border border-stone-900 px-4 py-2 hover:bg-stone-100"
-                            >Log out</button>
-                        </form>
-                    @else
-                        <a
-                            href="{{ route('login') }}"
-                            @class(['hover:underline', 'font-medium underline underline-offset-4' => request()->routeIs('login')])
-                        >Log in</a>
-                        <a
-                            href="{{ route('register') }}"
-                            class="rounded-md bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-700"
-                        >Register</a>
-                    @endauth
-                </nav>
+                                href="{{ route('profile.edit') }}"
+                                @class(['hover:underline', 'font-medium underline underline-offset-4' => request()->routeIs('profile.edit')])
+                                @if (request()->routeIs('profile.edit')) aria-current="page" @endif
+                            >Profile</a>
+                            <form method="POST" action="{{ route('logout') }}">
+                                @csrf
+                                <button
+                                    type="submit"
+                                    class="cursor-pointer rounded-md border border-stone-900 px-4 py-2 hover:bg-stone-100"
+                                >Log out</button>
+                            </form>
+                        @else
+                            <a
+                                href="{{ route('login') }}"
+                                @class(['hover:underline', 'font-medium underline underline-offset-4' => request()->routeIs('login')])
+                            >Log in</a>
+                            <a
+                                href="{{ route('register') }}"
+                                class="rounded-md bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-700"
+                            >Register</a>
+                        @endauth
+                    </nav>
+                @endif
             </div>
         </header>
 
         <main class="flex grow flex-col">
-            <x-flash.messages />
+            @if ($menu)
+                <x-flash.messages />
+            @endif
 
             {{ $slot }}
         </main>
