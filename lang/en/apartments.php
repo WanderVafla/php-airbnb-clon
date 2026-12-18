@@ -14,6 +14,21 @@ return [
 
     'deleted' => 'Apartment deleted.',
 
+    // Choices of the "Show" filter of the list, by ApartmentScope value.
+    'scope' => [
+        'all' => 'All',
+        'mine' => 'My apartments',
+        'booked' => 'My bookings',
+    ],
+
+    // Choices of the "Sort by" list, by ApartmentSort value.
+    'sort' => [
+        'price_asc' => 'Price: low to high',
+        'price_desc' => 'Price: high to low',
+        'rooms_asc' => 'Rooms: fewest first',
+        'rooms_desc' => 'Rooms: most first',
+    ],
+
     'delete_dialog' => [
         'confirm_required' => 'Tick the box to confirm.',
     ],

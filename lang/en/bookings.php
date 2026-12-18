@@ -21,7 +21,22 @@ return [
         'over' => 'This stay is over, so it cannot be cancelled.',
     ],
 
+    // Status pills of the My bookings page (BookingListStatus).
+    'list_status' => [
+        'current' => 'Current',
+        'confirmed' => 'Confirmed',
+        'pending' => 'Pending',
+        'past' => 'Past',
+        'not_confirmed' => 'Not confirmed',
+        'cancelled' => 'Cancelled',
+    ],
+
     'validation' => [
+        // Names of the fields in validation messages: "The check-in date field is required."
+        'attributes' => [
+            'start_date' => 'check-in date',
+            'end_date' => 'check-out date',
+        ],
         'total_too_high' => 'The total price of this stay is too high. Choose fewer nights.',
     ],
 

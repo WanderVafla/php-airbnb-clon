@@ -83,8 +83,8 @@ class StoreBookingRequest extends FormRequest
     public function attributes(): array
     {
         return [
-            'start_date' => 'check-in date',
-            'end_date' => 'check-out date',
+            'start_date' => __('bookings.validation.attributes.start_date'),
+            'end_date' => __('bookings.validation.attributes.end_date'),
         ];
     }
 

@@ -35,15 +35,10 @@ enum ApartmentSort: string
     }
 
     /**
-     * Get the text shown in the "Sort by" list.
+     * Get the text shown in the "Sort by" list (lang/en/apartments.php, sort).
      */
     public function label(): string
     {
-        return match ($this) {
-            self::PriceAsc => 'Price: low to high',
-            self::PriceDesc => 'Price: high to low',
-            self::RoomsAsc => 'Rooms: fewest first',
-            self::RoomsDesc => 'Rooms: most first',
-        };
+        return __('apartments.sort.'.$this->value);
     }
 }
