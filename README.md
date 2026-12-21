@@ -6,14 +6,14 @@ Users can offer their own apartments for rent and book apartments offered by oth
 
 ## Features
 
-- Registration, login and logout with username, email and password (Laravel built-in authentication).
+- Registration, login and logout with first name, last name, email and password (authentication with Laravel Fortify).
 - Apartments list with filters (my apartments, my bookings, location) and sorting (price, number of rooms).
-- Create, edit (owner or admin) and delete (owner) an apartment, with photo upload.
+- Create an apartment with photo upload, and edit or delete it (owner or admin).
 - Apartment details page with availability status.
 - Book an apartment when it is available, and cancel a future booking.
 - "My bookings" page.
 - Home page with the 3 most rented locations and 2 apartment suggestions per location.
-- Profile page to edit username, email and password.
+- Profile page to edit first name, last name, email and password.
 - Admin dashboard to list, delete and promote users.
 
 ## Wireframes
@@ -47,7 +47,8 @@ The wireframes of the application are stored in [`docs/wireframes`](docs/wirefra
 | --- | --- | --- |
 | [PHP](https://www.php.net/) | 8.5+ with `pdo_pgsql` | Running the application |
 | [Composer](https://getcomposer.org/) | 2+ | PHP dependencies |
-| [Node.js](https://nodejs.org/) and npm | 22+ | Building CSS and assets with Vite |
+| [Node.js](https://nodejs.org/) | 22+ | Building CSS and assets with Vite |
+| [pnpm](https://pnpm.io/) | 10+ | Node dependencies |
 | [Docker](https://www.docker.com/) with Docker Compose | recent | Running the PostgreSQL database |
 
 ### Main packages
@@ -55,6 +56,7 @@ The wireframes of the application are stored in [`docs/wireframes`](docs/wirefra
 | Package | Role |
 | --- | --- |
 | `laravel/framework` 13 | PHP framework |
+| `laravel/fortify` | Authentication (register, login, profile and password update) |
 | PostgreSQL 18 (Docker image `postgres:18-alpine`) | Database |
 | `vite` + `laravel-vite-plugin` | Asset bundling |
 | `tailwindcss` 4 | Styling |
@@ -102,7 +104,7 @@ The full lists are in `composer.json` and `package.json`.
    composer setup
    ```
 
-   This runs `composer install`, `php artisan key:generate`, `php artisan migrate`, `npm install` and `npm run build`.
+   This runs `composer install`, `php artisan key:generate`, `php artisan migrate`, `pnpm install` and `pnpm run build`.
 
    Then make the uploaded apartment photos visible in the browser (it creates the link `public/storage` → `storage/app/public`):
 

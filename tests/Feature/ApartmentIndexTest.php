@@ -198,3 +198,18 @@ test('an empty list shows a message to clear the filters', function () {
         ->assertSee('No apartments match your filters')
         ->assertSee('Clear filters');
 });
+
+test('the filter and the sort show the names of their choices', function () {
+    $this->actingAs(User::factory()->create())
+        ->get(route('apartments.index'))
+        ->assertOk()
+        ->assertSeeInOrder(['All', 'My apartments', 'My bookings'])
+        ->assertSeeInOrder(['Price: low to high', 'Price: high to low', 'Rooms: fewest first', 'Rooms: most first']);
+});
+
+test('a guest sees only the "All" choice of the filter', function () {
+    $this->get(route('apartments.index'))
+        ->assertOk()
+        ->assertSee('All')
+        ->assertDontSee('My apartments');
+});

@@ -238,3 +238,15 @@ test('the booking form sends the chosen dates to the store route with a CSRF tok
             'Confirm booking',
         ], escape: false);
 });
+
+test('the error messages name the dates "check-in date" and "check-out date"', function (array $dates, string $field, string $message) {
+    $apartment = Apartment::factory()->create();
+
+    $this->actingAs(User::factory()->create())
+        ->post(route('apartments.bookings.store', $apartment), $dates)
+        ->assertSessionHasErrors([$field => $message]);
+})->with([
+    'no check-in' => [fn () => ['end_date' => daysFromToday(3)], 'start_date', 'The check-in date field is required.'],
+    'no check-out' => [fn () => ['start_date' => daysFromToday(1)], 'end_date', 'The check-out date field is required.'],
+    'check-in that is not a date' => [fn () => ['start_date' => 'abc', 'end_date' => daysFromToday(3)], 'start_date', 'The check-in date field must match the format Y-m-d.'],
+]);

@@ -17,18 +17,18 @@ enum BookingListStatus
     case Cancelled;
 
     /**
-     * Get the text of the status pill.
+     * Get the text of the status pill (lang/en/bookings.php, list_status).
      */
     public function label(): string
     {
-        return match ($this) {
-            self::Current => 'Current',
-            self::Confirmed => 'Confirmed',
-            self::Pending => 'Pending',
-            self::Past => 'Past',
-            self::NotConfirmed => 'Not confirmed',
-            self::Cancelled => 'Cancelled',
-        };
+        return __(match ($this) {
+            self::Current => 'bookings.list_status.current',
+            self::Confirmed => 'bookings.list_status.confirmed',
+            self::Pending => 'bookings.list_status.pending',
+            self::Past => 'bookings.list_status.past',
+            self::NotConfirmed => 'bookings.list_status.not_confirmed',
+            self::Cancelled => 'bookings.list_status.cancelled',
+        });
     }
 
     /**

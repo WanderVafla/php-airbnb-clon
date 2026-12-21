@@ -1,7 +1,8 @@
-<x-layouts.app title="Log in">
+{{-- Log in page (Fortify). Texts: lang/en/auth.php. --}}
+<x-layouts.app :title="__('auth.login.title')">
     <div class="flex grow items-center justify-center px-4 py-16">
         <div class="w-full max-w-sm rounded-xl border border-stone-300 bg-white p-8">
-            <h1 class="text-3xl font-bold">Log in</h1>
+            <h1 class="text-3xl font-bold">{{ __('auth.login.title') }}</h1>
 
             <form method="POST" action="{{ route('login.store') }}" class="mt-5 flex flex-col gap-5" novalidate>
                 @csrf
@@ -13,7 +14,7 @@
                 @enderror
 
                 <div class="flex flex-col gap-2">
-                    <label for="email" class="text-sm font-semibold">Email</label>
+                    <label for="email" class="text-sm font-semibold">{{ __('auth.fields.email') }}</label>
                     <input
                         id="email"
                         name="email"
@@ -27,7 +28,7 @@
                 </div>
 
                 <div class="flex flex-col gap-2">
-                    <label for="password" class="text-sm font-semibold">Password</label>
+                    <label for="password" class="text-sm font-semibold">{{ __('auth.fields.password') }}</label>
                     <input
                         id="password"
                         name="password"
@@ -47,16 +48,16 @@
 
                 <label class="flex items-center gap-3 py-1">
                     <input type="checkbox" name="remember" value="1" @checked(old('remember')) class="size-4">
-                    <span>Remember me</span>
+                    <span>{{ __('auth.login.remember') }}</span>
                 </label>
 
                 <button type="submit" class="rounded-md bg-blue-600 py-3 font-semibold text-white hover:bg-blue-700">
-                    Log in
+                    {{ __('auth.login.submit') }}
                 </button>
 
                 <p class="text-center text-stone-600">
-                    No account yet?
-                    <a href="{{ route('register') }}" class="text-blue-600 underline hover:text-blue-700">Register</a>
+                    {{ __('auth.login.no_account') }}
+                    <a href="{{ route('register') }}" class="text-blue-600 underline hover:text-blue-700">{{ __('auth.login.register') }}</a>
                 </p>
             </form>
         </div>

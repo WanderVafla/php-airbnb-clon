@@ -1,16 +1,11 @@
 <?php
 
 use App\Console\Commands\PruneApartmentPhotos;
-use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schedule;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
-
-Artisan::command('inspire', function () {
-    $this->comment(Inspiring::quote());
-})->purpose('Display an inspiring quote');
 
 Artisan::command('db:rows {table} {--limit=20}', function (string $table): int {
     if (! Schema::hasTable($table)) {

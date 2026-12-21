@@ -100,3 +100,22 @@ test('the owner and an admin go back to the dialog with an error when the box is
     'the owner' => fn (Apartment $apartment): User => $apartment->owner,
     'an admin' => fn (): User => User::factory()->admin()->create(),
 ]);
+
+test('the dialog asks to tick the box when the confirmation is not accepted', function (array $form) {
+    $apartment = Apartment::factory()->create();
+
+    $this->actingAs($apartment->owner)
+        ->from(route('apartments.show', [$apartment, 'show' => 'delete']))
+        ->delete(route('apartments.destroy', $apartment), $form)
+        ->assertSessionHasErrors(['confirm' => 'Tick the box to confirm.']);
+
+    $this->assertModelExists($apartment);
+})->with([
+    'no box' => [[]],
+    'empty' => [['confirm' => '']],
+    'null' => [['confirm' => null]],
+    'zero' => [['confirm' => '0']],
+    'no' => [['confirm' => 'no']],
+    'random text' => [['confirm' => 'delete it']],
+    'a list' => [['confirm' => ['1']]],
+]);

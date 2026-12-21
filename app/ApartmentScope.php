@@ -13,15 +13,11 @@ enum ApartmentScope: string
     case Booked = 'booked';
 
     /**
-     * Get the text of the choice in the "Show" filter.
+     * Get the text of the choice in the "Show" filter (lang/en/apartments.php, scope).
      */
     public function label(): string
     {
-        return match ($this) {
-            self::All => 'All',
-            self::Mine => 'My apartments',
-            self::Booked => 'My bookings',
-        };
+        return __('apartments.scope.'.$this->value);
     }
 
     /**
