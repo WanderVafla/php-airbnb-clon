@@ -45,7 +45,7 @@ The wireframes of the application are stored in [`docs/wireframes`](docs/wirefra
 
 | Tool | Version | Used for |
 | --- | --- | --- |
-| [PHP](https://www.php.net/) | 8.4+ with `pdo_pgsql` | Running the application |
+| [PHP](https://www.php.net/) | 8.5+ with `pdo_pgsql` | Running the application |
 | [Composer](https://getcomposer.org/) | 2+ | PHP dependencies |
 | [Node.js](https://nodejs.org/) | 22+ | Building CSS and assets with Vite |
 | [pnpm](https://pnpm.io/) | 10+ | Node dependencies |
